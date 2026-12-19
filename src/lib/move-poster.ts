@@ -5,31 +5,33 @@ export function posterPath(clip: { youtubeId: string; startSec: number; endSec: 
   return `/move-posters/${youtubeId}-${startSec}-${endSec}.jpg`;
 }
 
-type Clip = Parameters<typeof posterPath>[0] & { moveId: number };
+type Clip = Parameters<typeof posterPath>[0] & { moveId: number; danceSlug?: string | null };
 
 // Prefer move-specific stills, then timed clips. Break ties in display
 // order to avoid repeating a whole-video thumbnail on adjacent cards.
-export function selectPreviews(ids: number[], clips: Clip[], available: (path: string) => boolean) {
-  const candidates = new Map<number, Clip[]>();
+export function selectPreviews<T extends Clip>(
+  ids: number[],
+  clips: T[],
+  available: (path: string) => boolean,
+) {
+  const candidates = new Map<number, T[]>();
   for (const clip of clips) {
     const group = candidates.get(clip.moveId) ?? [];
     group.push(clip);
     candidates.set(clip.moveId, group);
   }
-  const previews = new Map<number, { clip: Clip; poster?: string }>();
+  const previews = new Map<number, { clip: T; poster?: string }>();
   const used = new Set<string>();
   for (const id of ids) {
     let best = -1;
     for (const clip of candidates.get(id) ?? []) {
       const path = posterPath(clip);
-      if (path && available(path)) {
-        previews.set(id, { clip, poster: path });
-        break;
-      }
-      const score = (path ? 2 : 0) + (used.has(clip.youtubeId) ? 0 : 1);
+      const poster = path && available(path) ? path : undefined;
+      const score =
+        (clip.danceSlug ? 8 : 0) + (poster ? 4 : 0) + (path ? 2 : 0) + (used.has(clip.youtubeId) ? 0 : 1);
       if (score > best) {
         best = score;
-        previews.set(id, { clip });
+        previews.set(id, { clip, poster });
       }
     }
     const preview = previews.get(id);

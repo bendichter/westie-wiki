@@ -2,10 +2,18 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { youtubeEmbedUrl, youtubeThumbnailUrl } from "@/lib/youtube";
+import { youtubeThumbnailUrl } from "@/lib/youtube";
 import Link from "next/link";
 
-export function CatalogSearch({ query="", params={}, site=false }: { query?: string; params?: Record<string, string | undefined>; site?: boolean }) {
+export function CatalogSearch({
+  query = "",
+  params = {},
+  site = false,
+}: {
+  query?: string;
+  params?: Record<string, string | undefined>;
+  site?: boolean;
+}) {
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     function focusSearch(e: KeyboardEvent) {
@@ -92,70 +100,37 @@ export function Preview({
   slug,
   poster,
 }: {
-  clip: { youtubeId: string; startSec: number; endSec: number | null };
+  clip: { id: number; danceSlug: string | null; youtubeId: string; startSec: number; endSec: number | null };
   name: string;
   slug: string;
   poster?: string;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const fallback = youtubeThumbnailUrl(clip.youtubeId);
   return (
-    <>
-      <button
-        aria-label={`Preview ${name}`}
-        onClick={() => {
-          setPlaying(true);
-          dialog.current?.showModal();
-        }}
-        className="group absolute inset-0 cursor-pointer overflow-hidden rounded-lg bg-ink"
-      >
-        {!failed && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={poster || fallback}
-            alt=""
-            loading="lazy"
-            className="h-full w-full object-cover motion-safe:transition-transform group-hover:scale-105"
-            onError={(e) => {
-              if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
-              else setFailed(true);
-            }}
-          />
-        )}
-        <span className="absolute bottom-2 left-2 grid place-items-center w-10 h-8 bg-black/65 border border-white/70 text-white rounded-md group-hover:bg-denim">
-          <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
-            <path d="M4 2v16l13-8z" />
-          </svg>
-        </span>
-      </button>
-      <dialog
-        ref={dialog}
-        onClose={() => setPlaying(false)}
-        aria-label={`Preview ${name}`}
-        className="m-auto rounded-lg bg-panel text-ink w-[min(92vw,800px)] backdrop:bg-black/70"
-      >
-        <div className="flex items-center justify-between px-4 py-2 font-bold">
-          <Link className="hover:underline" href={`/moves/${slug}`}>
-            {name} →
-          </Link>
-          <form method="dialog">
-            <button className="cursor-pointer size-11 text-2xl" aria-label="Close preview">
-              ×
-            </button>
-          </form>
-        </div>
-        {playing && (
-          <iframe
-            title={name}
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
-            className="w-full aspect-video min-h-[200px] bg-black"
-            src={youtubeEmbedUrl(clip.youtubeId, clip.startSec, clip.endSec) + "&autoplay=1"}
-          />
-        )}
-      </dialog>
-    </>
+    <Link
+      href={clip.danceSlug ? `/dances/${clip.danceSlug}?clip=${clip.id}` : `/moves/${slug}#examples`}
+      aria-label={clip.danceSlug ? `Watch ${name} in the mapped dance` : `Video examples of ${name}`}
+      className="group absolute inset-0 cursor-pointer overflow-hidden rounded-lg bg-ink"
+    >
+      {!failed && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={poster || fallback}
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover motion-safe:transition-transform group-hover:scale-105"
+          onError={(e) => {
+            if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+            else setFailed(true);
+          }}
+        />
+      )}
+      <span className="absolute bottom-2 left-2 grid place-items-center w-10 h-8 bg-black/65 border border-white/70 text-white rounded-md group-hover:bg-denim">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
+          <path d="M4 2v16l13-8z" />
+        </svg>
+      </span>
+    </Link>
   );
 }

@@ -24,3 +24,8 @@ test("prefer timed clips, vary equal thumbnails and leave article-only moves emp
   expect(previews.get(2)?.clip.youtubeId).toBe(other.youtubeId);
   expect(previews.has(3)).toBe(false);
 });
+
+test("choose the mapped dance over an unrelated stand-alone example", () => {
+  const mapped = { ...other, danceSlug: "swing-fling", id: 218 };
+  expect(selectPreviews([1], [clip, mapped], () => false).get(1)?.clip).toEqual(mapped);
+});
