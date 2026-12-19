@@ -6,12 +6,9 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
   danceDancers,
-  dancers,
   dances,
-  danceSongs,
   handholds,
   moveVariants,
-  events,
   moves,
   reports,
   VIDEO_ROLES,
@@ -23,32 +20,12 @@ import { isAdmin } from "@/lib/admin";
 import { removeDanceCascade } from "@/lib/dance-removal";
 import { findMoveByName } from "@/lib/data/moves";
 import { getCurrentUser, isVerified, VERIFY_TO_EDIT_ERROR, checkWriteRateLimit, WRITE_RATE_LIMIT_ERROR } from "@/lib/auth";
-import { slugify, uniqueSlug } from "@/lib/slug";
+import { findOrCreateDancer, findOrCreateEvent, replaceSongs, storeDance, storeClip } from "@/lib/dance-store";
 import { parseTimestamp } from "@/lib/time";
 import { fetchYoutubeTitle, parseYoutubeUrl } from "@/lib/youtube";
 
 export type DanceFormState = { error: string | null };
 export type AnnotationFormState = { error: string | null; success?: boolean };
-
-function findOrCreateDancer(name: string): number {
-  const trimmed = name.trim();
-  const slug = slugify(trimmed);
-  const existing = db.select().from(dancers).where(eq(dancers.slug, slug)).get();
-  if (existing) return existing.id;
-  const finalSlug = uniqueSlug(
-    slug,
-    (c) => !!db.select({ id: dancers.id }).from(dancers).where(eq(dancers.slug, c)).get()
-  );
-  return db.insert(dancers).values({ slug: finalSlug, name: trimmed }).returning().get().id;
-}
-
-function findOrCreateEvent(name: string, year: number | null): number {
-  const trimmed = name.trim();
-  const slug = slugify(year ? `${trimmed} ${year}` : trimmed);
-  const existing = db.select().from(events).where(eq(events.slug, slug)).get();
-  if (existing) return existing.id;
-  return db.insert(events).values({ slug, name: trimmed, year }).returning().get().id;
-}
 
 export async function createDance(_prev: DanceFormState, formData: FormData): Promise<DanceFormState> {
   const user = await getCurrentUser();
@@ -84,42 +61,10 @@ export async function createDance(_prev: DanceFormState, formData: FormData): Pr
 
   const title = await fetchYoutubeTitle(parsed.id);
 
-  // slug from dancers + event when available, else title, else the video id
-  const slugBase =
-    labeledDancers.length > 0
-      ? `${labeledDancers.map((d) => d.name).join(" ")}${eventName ? ` ${eventName}` : ""}${eventYear ? ` ${eventYear}` : ""}`
-      : (title ?? parsed.id);
-  const slug = uniqueSlug(
-    slugify(slugBase),
-    (c) => !!db.select({ id: dances.id }).from(dances).where(eq(dances.slug, c)).get()
-  );
-
-  const dance = db
-    .insert(dances)
-    .values({
-      slug,
-      youtubeId: parsed.id,
-      title,
-      note: note || null,
-      competition: competition || null,
-      placement: placement || null,
-      eventId: eventName ? findOrCreateEvent(eventName, eventYear) : null,
-      addedBy: user.id,
-      createdAt: Date.now(),
-    })
-    .returning()
-    .get();
-
-  const seen = new Set<number>();
-  for (const d of labeledDancers) {
-    const dancerId = findOrCreateDancer(d.name);
-    if (seen.has(dancerId)) continue;
-    seen.add(dancerId);
-    db.insert(danceDancers).values({ danceId: dance.id, dancerId, role: d.role }).run();
-  }
-
-  replaceSongs(dance.id, songs);
-
+  const { dance } = storeDance({
+    userId: user.id, youtubeId: parsed.id, title, labeledDancers, eventName, eventYear,
+    competition, placement, note, songs,
+  });
   redirect(`/dances/${dance.slug}`);
 }
 
@@ -178,33 +123,7 @@ export async function addAnnotation(
       ? (db.select({ id: handholds.id }).from(handholds).where(eq(handholds.id, handholdRaw)).get()?.id ?? null)
       : null;
 
-  const video = db
-    .insert(videos)
-    .values({
-      moveId: move.id,
-      youtubeId: dance.youtubeId,
-      startSec,
-      endSec,
-      title: dance.title,
-      note: note || null,
-      variantId,
-      handholdId,
-      eventId: dance.eventId,
-      danceId: dance.id,
-      addedBy: user.id,
-      createdAt: Date.now(),
-    })
-    .returning()
-    .get();
-
-  // inherit the dance's dancer labels
-  const labels = db.select().from(danceDancers).where(eq(danceDancers.danceId, dance.id)).all();
-  for (const label of labels) {
-    db.insert(videoDancers)
-      .values({ videoId: video.id, dancerId: label.dancerId, role: label.role })
-      .onConflictDoNothing()
-      .run();
-  }
+  storeClip({ dance, move, userId: user.id, startSec, endSec, note, variantId, handholdId });
 
   revalidatePath(`/dances/${dance.slug}`);
   revalidatePath(`/moves/${move.slug}`);
@@ -289,13 +208,6 @@ function parseSongRows(formData: FormData): { song: string; artist: string }[] {
     if (song || artist) rows.push({ song, artist });
   }
   return rows.slice(0, 10);
-}
-
-function replaceSongs(danceId: number, rows: { song: string; artist: string }[]) {
-  db.delete(danceSongs).where(eq(danceSongs.danceId, danceId)).run();
-  rows.forEach((row, position) => {
-    db.insert(danceSongs).values({ danceId, position, song: row.song, artist: row.artist }).run();
-  });
 }
 
 /**

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { moves, sessions, users } from "@/db/schema";
+import { moves, importTokens, sessions, users } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -46,6 +46,7 @@ export async function blockUser(formData: FormData): Promise<void> {
   if (!target) return;
   db.update(users).set({ blockedAt: Date.now() }).where(eq(users.id, userId)).run();
   db.delete(sessions).where(eq(sessions.userId, userId)).run();
+  db.delete(importTokens).where(eq(importTokens.userId, userId)).run();
   revalidatePath("/admin/moderation");
 }
 

@@ -1,3 +1,5 @@
+import { activeTokenExpiry } from "@/lib/import-token";
+import { ImportToken } from "@/components/ImportToken";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -24,6 +26,9 @@ export const metadata: Metadata = { title: "Your profile", robots: { index: fals
 export default async function ProfilePage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/profile");
+
+  const expiry = activeTokenExpiry(user.id);
+  const activeUntil = expiry ? formatDate(expiry) : null;
 
   // cities other members have entered, for the city field's autocomplete
   const citySuggestions = db
@@ -108,6 +113,8 @@ export default async function ProfilePage() {
           citySuggestions={citySuggestions}
         />
       </section>
+
+      {(user.emailVerifiedAt || activeUntil) && <ImportToken activeUntil={activeUntil} />}
 
       <div className="grid gap-10 lg:grid-cols-2">
         <section>

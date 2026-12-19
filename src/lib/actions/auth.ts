@@ -5,7 +5,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { eq, or, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { db } from "@/db";
-import { emailVerificationTokens, passwordResetTokens, sessions, users } from "@/db/schema";
+import { emailVerificationTokens, passwordResetTokens, importTokens, sessions, users } from "@/db/schema";
 import {
   checkRateLimit,
   clientIp,
@@ -257,6 +257,7 @@ export async function resetPassword(
   // single-use token; log out every existing session for safety
   db.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, row.userId)).run();
   db.delete(sessions).where(eq(sessions.userId, row.userId)).run();
+  db.delete(importTokens).where(eq(importTokens.userId, row.userId)).run();
 
   redirect("/login?reset=1");
 }

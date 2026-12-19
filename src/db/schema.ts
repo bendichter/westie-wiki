@@ -506,3 +506,10 @@ export type Tag = typeof tags.$inferSelect;
 export type Curriculum = typeof curricula.$inferSelect;
 export type CurriculumItem = typeof curriculumItems.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
+
+// One revocable import credential per account. Never persist the raw bearer token.
+export const importTokens = sqliteTable("import_tokens", {
+  userId: integer("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  digest: text("digest").notNull().unique(),
+  expiresAt: integer("expires_at").notNull(),
+});

@@ -56,7 +56,7 @@ attributes all starter content to it. The seed refuses to run twice.
 
 ## Architecture
 
-- **Next.js 16 App Router**, React Server Components + server actions — no separate API layer.
+- **Next.js 16 App Router**, React Server Components, server actions and route handlers.
 - **SQLite via Drizzle ORM** (`better-sqlite3`), one file at `data/wcs-wiki.db`
   (override with `DATABASE_PATH`). WAL mode, foreign keys on.
 - **Auth**: scrypt-hashed passwords, DB-backed sessions in an httpOnly cookie, login rate
@@ -88,3 +88,7 @@ West Coast Swing is a living, improvised dance. Patterns mutate, names collide, 
 scenes disagree — the pros in the video examples break these "rules" constantly and gloriously.
 If your teacher says something different from a page here, listen to your teacher. Then add
 what you learned to the wiki.
+
+## Dance import API
+
+See the [v1 import guide](docs/dance-api.md) for YouTube ID lookup, token setup, dance creation and approved annotation batches.

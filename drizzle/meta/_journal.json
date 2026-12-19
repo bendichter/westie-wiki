@@ -155,6 +155,13 @@
       "when": 1786370000000,
       "tag": "0021_shorten_handhold_names",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1797713256565,
+      "tag": "0022_import_tokens",
+      "breakpoints": true
     }
   ]
 }
