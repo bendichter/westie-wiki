@@ -68,6 +68,7 @@ export async function toggleFavorite(formData: FormData): Promise<void> {
   } else {
     db.insert(favorites).values({ userId: user.id, moveId, createdAt: Date.now() }).run();
   }
+  revalidatePath("/moves");
   revalidatePath(`/moves/${move.slug}`);
 }
 
