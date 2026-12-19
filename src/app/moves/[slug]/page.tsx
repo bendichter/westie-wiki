@@ -139,15 +139,13 @@ export default async function MovePage({
   );
   // one example beside the description: a timed clip shows the move itself,
   // where an untimed video is usually a whole tutorial
-  const leadClip = videos.find((v) => v.endSec != null) ?? videos[0] ?? null;
+  const leadClip = videos.find(v => v.danceSlug && v.endSec != null) ?? videos.find(v => v.danceSlug) ?? null;
   const example = leadClip && (
     <LiteYouTube
       youtubeId={leadClip.youtubeId}
-      startSec={leadClip.startSec}
-      endSec={leadClip.endSec}
       title={leadClip.title ?? "Video example"}
       portrait={leadClip.portrait}
-      href={leadClip.danceSlug ? `/dances/${leadClip.danceSlug}?clip=${leadClip.id}` : undefined}
+      href={`/dances/${leadClip.danceSlug}?clip=${leadClip.id}`}
     />
   );
   const countTags = tags.filter(t => ["6-count","8-count"].includes(t.slug));

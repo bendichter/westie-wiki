@@ -29,7 +29,7 @@ export async function MoveGrid({ rows, home = false }: { rows: GridMove[]; home?
           endSec: videos.endSec,
         })
         .from(videos)
-        .leftJoin(dances, eq(videos.danceId, dances.id))
+        .innerJoin(dances, eq(videos.danceId, dances.id))
         .where(inArray(videos.moveId, moveIds))
         .orderBy(asc(videos.id))
         .all()
@@ -57,7 +57,7 @@ export async function MoveGrid({ rows, home = false }: { rows: GridMove[]; home?
           <li key={move.id} className="min-w-0">
             <div className="relative aspect-video rounded-lg bg-denim-deep">
               {preview ? (
-                <Preview key={preview.clip.youtubeId} {...preview} name={move.name} slug={move.slug} />
+                <Preview key={preview.clip.youtubeId} {...preview} name={move.name} />
               ) : (
                 <Link href={url} className="absolute inset-0 grid place-items-center text-paper text-sm">
                   Read article →

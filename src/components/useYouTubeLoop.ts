@@ -43,6 +43,14 @@ export function useYouTubeLoop({
   // create the player for the first video; switching to another video cues it
   // in place and stops any running loop
   useEffect(() => {
+    // In local development YouTube sometimes rejects numeric loopback
+    // origins. Keep the exact dance URL, including its clip and fragment.
+    if (process.env.NODE_ENV === "development" && location.hostname === "127.0.0.1") {
+      const local = new URL(location.href);
+      local.hostname = "localhost";
+      location.replace(local.href);
+      return;
+    }
     if (!videoId) return;
     if (playerRef.current) {
       setLoopRate(null);

@@ -9,6 +9,7 @@ import {
   type AnnotationFormState,
 } from "@/lib/actions/dances";
 import { resolveMoveName, type MoveOption } from "@/lib/move-match";
+import { youtubeWatchUrl } from "@/lib/youtube";
 import { formatTimestamp } from "@/lib/time";
 import { CoverageBar } from "./CoverageBar";
 import { JoinCallout } from "./JoinPrompt";
@@ -82,12 +83,12 @@ export function DanceAnnotator({
 
   // arriving from a move page's clip thumbnail: cue that clip
   // into the form and player once, as soon as the player is ready
-  const initialClipLoaded = useRef(false);
+  const initialClipLoaded = useRef<number | null>(null);
   useEffect(() => {
-    if (!playerReady || initialClipLoaded.current || initialClipId == null) return;
+    if (!playerReady || initialClipLoaded.current === initialClipId || initialClipId == null) return;
     const target = annotations.find((a) => a.id === initialClipId);
     if (!target) return;
-    initialClipLoaded.current = true;
+    initialClipLoaded.current = initialClipId;
     // start looping the linked clip right away
     if (currentUserId) loadAnnotation(target, 1);
     else loadClip(target, 1);
@@ -304,6 +305,7 @@ export function DanceAnnotator({
             <div className="flex gap-2 items-center flex-wrap mb-2">
               <span className="text-ink-soft">{active >= 0 ? "Now playing" : "Selected"}</span>
               <Link className="font-bold text-denim hover:underline" href={"/moves/"+current.move.slug}>{current.move.name} ↗</Link>
+              <a className="text-xs underline text-denim" target="_blank" rel="noopener noreferrer" href={youtubeWatchUrl(youtubeId,current.startSec)}>Watch on YouTube ↗</a>
               <span className="font-mono text-xs">{formatTimestamp(current.startSec)}{current.endSec!=null && "–"+formatTimestamp(current.endSec)}</span>
             </div>
             <div className="flex flex-wrap gap-1 items-center [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:border [&_button]:border-line [&_button]:px-2 [&_button]:h-11 [&_button]:min-w-10 [&_button:disabled]:opacity-40 [&_button:hover]:border-denim">

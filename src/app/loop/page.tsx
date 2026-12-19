@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { getCurrentUser } from "@/lib/auth";
 import { LoopPlayer } from "@/components/LoopPlayer";
 import { PageTitle } from "@/components/ui";
 import { parseTimestamp } from "@/lib/time";
 
 export const metadata: Metadata = {
-  title: "Loop",
+  title: "Practice",
   description: "Loop any stretch of a YouTube video at full, half, or quarter speed.",
 };
 
@@ -13,6 +15,7 @@ export default async function LoopPage({
 }: {
   searchParams: Promise<{ v?: string; start?: string; end?: string; rate?: string }>;
 }) {
+  const user = await getCurrentUser();
   const { v, start: startRaw, end: endRaw, rate: rateRaw } = await searchParams;
   const videoId = v && /^[A-Za-z0-9_-]{11}$/.test(v) ? v : null;
   const start = startRaw != null ? parseTimestamp(startRaw) : null;
@@ -22,9 +25,16 @@ export default async function LoopPage({
 
   return (
     <div className="max-w-4xl">
-      <PageTitle sub="Paste any YouTube link, mark a start and an end, and run that stretch of tape on repeat — full, half, or quarter speed. Nothing is saved; the link is the state.">
-        Loop a clip
+      <PageTitle sub="Choose a saved move or paste a YouTube link to practice a section on repeat.">
+        Practice
       </PageTitle>
+      <div className="flex flex-wrap gap-5 mb-6 font-display text-base text-denim font-semibold">
+        <Link href={user ? "/profile#favorites" : "/login?next=%2Fprofile%23favorites"} className="hover:underline">
+          {user ? "Saved moves →" : "Log in for saved moves →"}
+        </Link>
+        <Link href="/moves" className="hover:underline">Browse moves →</Link>
+      </div>
+      <h2 className="text-xl font-bold mb-3">Loop a clip</h2>
       <LoopPlayer
         initialVideoId={videoId}
         initialStartSec={videoId != null ? start : null}

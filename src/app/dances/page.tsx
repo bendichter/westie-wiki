@@ -55,6 +55,10 @@ export default async function DancesPage({
         {user ? <ButtonLink href="/dances/new">+ Register a dance</ButtonLink> : null}
       </div>
 
+      <nav aria-label="Explore dances" className="flex gap-5 mb-5 font-display text-base text-denim font-semibold">
+        <Link href="/dancers" className="hover:underline">Browse dancers →</Link>
+        <Link href="/events" className="hover:underline">Browse events →</Link>
+      </nav>
       <ListSearchForm
         basePath="/dances"
         query={query}
