@@ -21,10 +21,10 @@ export async function SiteHeader() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="flex items-center gap-4 sm:gap-6 py-3 flex-wrap">
           <Link href="/" className="group shrink-0">
-            <span className="font-display text-2xl font-bold tracking-tight">
-              Westie<span className="text-amber">&nbsp;Wiki</span>
+            <span className="font-display text-2xl lg:text-3xl font-bold tracking-tight">
+              Westie<span className="text-spotlight">&nbsp;Wiki</span>
             </span>
-            <div className="slot-line !bg-ink-soft mt-0.5 transition-all" aria-hidden />
+            <div className="slot-line brand-track mt-0.5 transition-all" aria-hidden />
           </Link>
 
           <nav className="hidden sm:flex items-center gap-4 text-sm font-display sm:order-2">
@@ -53,7 +53,7 @@ export async function SiteHeader() {
                 {isAdmin(user) ? (
                   <Link
                     href="/admin/moderation"
-                    className="hidden sm:inline text-amber/90 hover:text-amber hover:underline underline-offset-4"
+                    className="hidden sm:inline text-spotlight/90 hover:text-spotlight hover:underline underline-offset-4"
                   >
                     Admin
                   </Link>
@@ -78,7 +78,7 @@ export async function SiteHeader() {
                 </Link>
                 <Link
                   href="/signup"
-                  className="bg-amber text-white rounded-md px-3 py-1.5 hover:bg-amber/85 font-medium"
+                  className="bg-spotlight text-ink rounded-lg px-4 py-2 hover:bg-spotlight/90 font-bold"
                 >
                   Join
                 </Link>

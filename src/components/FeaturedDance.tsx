@@ -87,7 +87,9 @@ export function FeaturedDance({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 alt=""
-                src={youtubeThumbnailUrl(youtubeId)}
+                src={`https://i.ytimg.com/vi/${youtubeId}/maxresdefault.jpg`}
+                onError={e=>{if(e.currentTarget.src.includes("maxresdefault"))e.currentTarget.src=youtubeThumbnailUrl(youtubeId)}}
+                onLoad={e=>{if(e.currentTarget.naturalWidth<480 && e.currentTarget.src.includes("maxresdefault"))e.currentTarget.src=youtubeThumbnailUrl(youtubeId)}}
                 className="absolute inset-0 size-full object-cover"
               />
               <span className="relative inline-grid place-items-center rounded-full size-16 bg-ink/85 text-white group-hover:bg-denim">
@@ -127,7 +129,7 @@ export function FeaturedDance({
             <span className="hidden lg:inline text-muted text-sm">{moves.length}</span>
             {moves.length > 3 && (
               <button
-                className="lg:hidden text-sm font-bold text-[#93430f] cursor-pointer"
+                className="lg:hidden text-sm font-bold text-amber cursor-pointer"
                 aria-expanded={expanded}
                 onClick={() => setExpanded(!expanded)}
               >
@@ -162,7 +164,7 @@ export function FeaturedDance({
                   <Link
                     href={`/moves/${m.slug}`}
                     aria-label={`About ${m.name}`}
-                    className="text-[#93430f] font-bold px-2 py-1"
+                    className="text-amber font-bold px-2 py-1"
                   >
                     ↗
                   </Link>
@@ -172,7 +174,7 @@ export function FeaturedDance({
           </ol>
           <Link
             href={url}
-            className={`mt-2 text-[#93430f] font-bold text-sm hover:underline ${expanded ? "block" : "hidden lg:block"}`}
+            className={`mt-2 text-amber font-bold text-sm hover:underline ${expanded ? "block" : "hidden lg:block"}`}
           >
             Open full dance →
           </Link>

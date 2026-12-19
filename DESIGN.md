@@ -2,18 +2,19 @@
 name: Westie Wiki
 description: A community-edited encyclopedia of West Coast Swing — indigo ink, denim blue, amber stage light on warm paper.
 colors:
-  ink: "#212842"
-  ink-soft: "#3a4160"
-  paper: "#f6f6f2"
+  ink: "#192238"
+  ink-soft: "#354362"
+  paper: "#faf9f5"
   panel: "#ffffff"
-  denim: "#35507f"
-  denim-deep: "#273c61"
-  amber: "#b8681b"
-  amber-soft: "#f3e3cd"
-  line: "#deddd3"
-  muted: "#6b7086"
+  denim: "#40577d"
+  denim-deep: "#263b5c"
+  spotlight: "#f4aa34"
+  amber: "#925410"
+  amber-soft: "#ffedcf"
+  line: "#dcdad3"
+  muted: "#586378"
   danger: "#a33b2e"
-  success: "#2e6b46"
+  success: "#35705c"
 typography:
   display:
     fontFamily: "Bricolage Grotesque, Avenir Next, sans-serif"
@@ -123,31 +124,32 @@ A nocturnal indigo-and-amber palette grounded on warm paper, with denim blue as 
 interactive voice.
 
 ### Primary
-- **Denim Blue** (#35507f): every link, primary button fill, focus ring, and tag chip. If it is
+- **Denim Blue** (#40577d): every link, primary button fill, focus ring, and tag chip. If it is
   denim, you can click it. Tints of it (8–25% opacity) make chip backgrounds and borders.
-- **Deep Denim** (#273c61): primary button hover and the tagline banner under the header.
+- **Deep Denim** (#263b5c): primary button hover and the beginner section.
 
 ### Secondary
-- **Amber Stage Light** (#b8681b): the spotlight. The brand mark's second word, the slot-line
+- **Amber Stage Light** (#f4aa34): the spotlight. The brand mark's second word, the slot-line
   marker dot, the intermediate difficulty badge, the play button on hover, and the Join button.
   Used at small sizes only; its scarcity is what makes it read as light.
-- **Soft Amber** (#f3e3cd): the only large amber surface allowed, and only as a wash: text
+- **Dark Ochre** (#925410) keeps amber links legible on warm paper.
+- **Soft Amber** (#ffedcf): the only large amber surface allowed, and only as a wash: text
   selection highlight and gentle callout backgrounds.
 
 ### Tertiary
 - **Brick Danger** (#a33b2e): destructive actions, error alerts, advanced difficulty. Always
   muted brick, never fire-engine red.
-- **Floor Green** (#2e6b46): success states and beginner difficulty.
+- **Floor Green** (#35705c): success states and beginner difficulty.
 
 ### Neutral
-- **Indigo Ink** (#212842): body text, and the fill of the header and footer bands.
-- **Soft Ink** (#3a4160): secondary headings, labels, count chips; the slot track inside the
+- **Indigo Ink** (#192238): body text, and the fill of the header and footer bands.
+- **Soft Ink** (#354362): secondary headings, labels, count chips; the slot track inside the
   dark header.
-- **Warm Paper** (#f6f6f2): the page background, and light text on dark chrome (at 60–90%
+- **Warm Paper** (#faf9f5): the page background, and light text on dark chrome (at 60–90%
   opacity for hierarchy).
 - **Panel White** (#ffffff): cards, inputs, and any surface content sits on.
-- **Hairline** (#deddd3): all borders, dividers, and table rules; warm gray, 1px, everywhere.
-- **Muted** (#6b7086): metadata, hints, empty-state copy, blockquotes.
+- **Hairline** (#dcdad3): all borders, dividers, and table rules; warm gray, 1px, everywhere.
+- **Muted** (#586378): metadata, hints, empty-state copy, blockquotes.
 
 ### Named Rules
 **The Stage Light Rule.** Amber is a spotlight, not a paint bucket: it appears only on small,
