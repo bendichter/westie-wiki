@@ -98,7 +98,7 @@ export function CoverageBar({
           const box = e.currentTarget.getBoundingClientRect();
           onSeek(Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * duration);
         }}
-        className={`relative h-2 rounded-full bg-line ${duration > 0 ? "cursor-pointer" : ""}`}
+        className={`relative h-3 rounded-full bg-line ${duration > 0 ? "cursor-pointer" : ""}`}
       >
         {duration > 0
           ? segments.map((s) => (
@@ -116,7 +116,7 @@ export function CoverageBar({
                   width: `${(Math.max(0, Math.min(s.end, duration) - s.start) / duration) * 100}%`,
                 }}
                 className={`absolute inset-y-0 min-w-[3px] cursor-pointer rounded-full transition-colors hover:bg-denim-deep ${
-                  activeIds.has(s.id) ? "bg-denim-deep" : "bg-denim/60"
+                  activeIds.has(s.id) ? "bg-amber" : "bg-denim/60"
                 }`}
               />
             ))
