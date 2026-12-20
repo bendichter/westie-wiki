@@ -309,6 +309,11 @@ async function main() {
   await page.waitForURL(/\/dances\//);
   await expectText(page, "Advanced Jack & Jill");
   const danceUrl = page.url();
+  const performance = `Lead ${run} & Follow ${run} at Test Event ${run.toUpperCase()} 2025`;
+  await page.waitForFunction(expected => document.title === expected, `${performance} · Westie Wiki`);
+  if ((await page.locator('meta[property="og:title"]').getAttribute("content")) !== performance) {
+    throw new Error("Share title should identify the event and year");
+  }
   await shot(page, "15-dance-page");
 
   log("annotate multiple moves in the dance");
@@ -566,6 +571,8 @@ async function main() {
   await page.getByLabel("Year").fill("2024");
   await page.getByRole("button", { name: "Save details" }).click();
   await expectText(page, `Corrected Event ${run.toUpperCase()} 2024`);
+  await page.reload();
+  await page.waitForFunction(event => document.title.includes(event), `Corrected Event ${run.toUpperCase()} 2024`);
 
   log("search finds the dance by song and artist");
   await page.goto(`${BASE}/search?q=Second Song`);

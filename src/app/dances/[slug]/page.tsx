@@ -17,6 +17,7 @@ import {
   getDanceDancers,
   getDanceEvent,
   getDanceSongs,
+  hasRepeatPairing,
 } from "@/lib/data/dances";
 import { formatDate } from "@/lib/format";
 
@@ -28,15 +29,22 @@ export async function generateMetadata({
   const { slug } = await params;
   const dance = getDanceBySlug(slug);
   if (!dance) return { title: "Dance not found" };
-  const who = getDanceDancers(dance.id).map((d) => d.name).join(" & ");
+  const dancers = getDanceDancers(dance.id);
+  const who = dancers.map((d) => d.name).join(" & ");
   const event = getDanceEvent(dance.id);
-  const description = `Watch ${who || "this dance"}${event ? ` at ${event.name}${event.year ? ` ${event.year}` : ""}` : ""}${dance.competition ? ` (${dance.competition})` : ""}, mapped move by move on Westie Wiki.`;
+  const where = event ? ` at ${event.name}${event.year ? ` ${event.year}` : ""}` : "";
+  const repeat = event && dance.competition &&
+    hasRepeatPairing(dance.id, event.id, dancers.map((d) => d.id));
+  const title = who
+    ? `${who}${where || " — dance"}${repeat ? ` — ${dance.competition}` : ""}`
+    : (dance.title || `Dance${where}`);
+  const description = `Watch ${who || "this dance"}${where}${dance.competition ? ` (${dance.competition})` : ""}, mapped move by move on Westie Wiki.`;
   return {
-    title: who ? `${who} — dance` : (dance.title ?? "Dance"),
+    title,
     description,
     alternates: { canonical: `/dances/${dance.slug}` },
     openGraph: {
-      title: who ? `${who} — West Coast Swing dance` : (dance.title ?? "Dance"),
+      title,
       description,
       type: "video.other",
       url: `/dances/${dance.slug}`,

@@ -1,6 +1,6 @@
 import "server-only";
 import { likeContains } from "@/lib/like";
-import { and, asc, count, desc, eq, inArray, max, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, max, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   handholds,
@@ -33,6 +33,22 @@ export function getDanceDancers(danceId: number) {
     .where(eq(danceDancers.danceId, danceId))
     .all()
     .sort((a, b) => (a.role === "leader" ? -1 : 0) - (b.role === "leader" ? -1 : 0));
+}
+
+/** Match the complete set of dancers, regardless of role or billing order. */
+export function hasRepeatPairing(danceId: number, eventId: number, dancerIds: number[]) {
+  if (!dancerIds.length) return false;
+  return !!db
+    .select({ id: dances.id })
+    .from(dances)
+    .innerJoin(danceDancers, eq(danceDancers.danceId, dances.id))
+    .where(and(eq(dances.eventId, eventId), ne(dances.id, danceId)))
+    .groupBy(dances.id)
+    .having(and(
+      eq(count(), dancerIds.length),
+      sql`sum(case when ${inArray(danceDancers.dancerId, dancerIds)} then 1 else 0 end) = ${dancerIds.length}`
+    ))
+    .get();
 }
 
 export function getDanceSongs(danceId: number) {
