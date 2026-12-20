@@ -589,6 +589,8 @@ async function main() {
 
   log("owner can remove a dance from the edit panel");
   await page.goto(`${BASE}/dances/new`);
+  const emptyDancerUrl = `${BASE}/dancers/temporary-${run}`;
+  await page.locator('input[name="dancerName"]').first().fill(`Temporary ${run}`);
   await page.getByLabel("YouTube link").fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
   await page.getByRole("button", { name: "Register and start marking" }).click();
   await page.waitForURL((u) => u.pathname.startsWith("/dances/") && u.pathname !== "/dances/new");
@@ -599,6 +601,11 @@ async function main() {
   await page.waitForURL(`${BASE}/dances`);
   const removedDance = await page.request.get(tempDanceUrl);
   if (removedDance.status() !== 404) throw new Error(`removed dance returned ${removedDance.status()}`);
+
+  await page.goto(emptyDancerUrl);
+  await expectText(page, `Temporary ${run}`);
+  const removeDancer = page.getByRole("button", { name: "Remove dancer", exact: true });
+  if (await removeDancer.count()) throw new Error("Dancer removal leaked to a non-admin");
 
   // --- curriculum ---
   log("create a curriculum with ordered moves, notes, key videos");
@@ -746,6 +753,19 @@ async function main() {
   if (clickRes.status() !== 302) throw new Error(`sponsor click-through returned ${clickRes.status()}`);
   await page.goto(`${BASE}/admin/sponsors`);
   await sponsorRow.getByText("1 clicks").waitFor();
+
+  log("admin can cancel or confirm removal only for an empty dancer");
+  await page.goto(`${BASE}/dancers/lead-${run}`);
+  await expectText(page, `Lead ${run}`);
+  if (await removeDancer.count()) throw new Error("Linked dancer offered for removal");
+  await page.goto(emptyDancerUrl);
+  await removeDancer.click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await removeDancer.click();
+  await page.getByRole("button", { name: "Yes, remove dancer" }).click();
+  await page.waitForURL(`${BASE}/dancers`);
+  const removedProfile = await page.request.get(emptyDancerUrl);
+  if (removedProfile.status() !== 404) throw new Error("Dancer still visible after removal");
 
   log("analytics beacon records views; admin dashboard shows them");
   await page.goto(`${BASE}/moves/whip`);
