@@ -43,8 +43,8 @@ deploy:
 
 ### Continuous deployment
 
-The Fly Deploy workflow builds one Linux image in GitHub Actions. It reuses
-Docker layers and Chromium downloads between runs. Lint, unit tests and TypeScript
+The Fly Deploy workflow builds one Linux image in GitHub Actions. It caches
+Chromium downloads between runs. Lint, unit tests and TypeScript
 use the dependencies from the image. The browser suite runs against the container
 with a disposable SQLite database on the runner. The test data never enters the image.
 
