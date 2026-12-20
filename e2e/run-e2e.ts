@@ -395,6 +395,15 @@ async function main() {
   await page.getByRole("button", { name: "◼ stop loop" }).waitFor({ timeout: 15000 });
   await page.getByRole("button", { name: "Cancel" }).click();
 
+  log("hover previews the clip and clicking opens the move article with examples");
+  await page.goto(`${BASE}/moves?q=Sugar+Push`);
+  const thumbnail = page.getByRole("link", { name: "View Sugar Push and examples", exact: true });
+  await thumbnail.hover();
+  await page.locator('[aria-label="Move preview"] iframe').waitFor();
+  await thumbnail.click();
+  await page.waitForURL(`${BASE}/moves/sugar-push`);
+  await page.locator("#examples").getByText("0:15 — 0:20", { exact: false }).first().waitFor();
+
   log("dancer page groups clips by move under the Moves tab");
   await page.goto(`${BASE}/dancers/lead-${run}?tab=moves`);
   await expectText(page, "Sugar Push");

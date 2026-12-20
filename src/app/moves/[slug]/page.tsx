@@ -335,7 +335,7 @@ export default async function MovePage({
           ) : null}
         </div>
 
-          <section>
+          <section id="examples">
             <div className="flex items-baseline justify-between mb-4">
               <h2 className="text-xl font-bold">
                 Video examples{" "}
