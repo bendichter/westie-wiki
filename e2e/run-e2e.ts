@@ -403,6 +403,21 @@ async function main() {
   await page.getByLabel("Start").fill("0:50.5");
   await page.getByRole("button", { name: "Add move" }).click();
   await expectText(page, "(4)");
+  // Both Whip clips come from one dance. They must be separately reachable.
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  await phone.goto(`${BASE}/dancers/lead-${run}?tab=moves`);
+  const whip = phone.getByRole("region", { name: "Whip", exact: true });
+  await whip.getByText("1 of 2 clips").waitFor();
+  const targets = await whip.locator("a[aria-label^='Watch in the mapped dance']").evaluateAll(
+    links => links.map(link => link.getAttribute("href"))
+  );
+  if (new Set(targets).size !== 2) throw new Error("Missing distinct clip links for repeated moves");
+  await whip.getByRole("button", { name: "Next Whip clips" }).click();
+  await whip.getByText("2 of 2 clips").waitFor();
+  await whip.getByRole("button", { name: "Previous Whip clips" }).click();
+  await whip.getByText("1 of 2 clips").waitFor();
+  await phone.close();
+
   await page.getByRole("button", { name: "0:50.5" }).click();
   await expectText(page, "Edit this move");
   await page.getByRole("button", { name: "Remove", exact: true }).click();
