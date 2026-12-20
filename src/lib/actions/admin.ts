@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { moves, importTokens, sessions, users } from "@/db/schema";
+import { unlinkedDancer } from "@/lib/data/dancers";
+import { dancers, moves, importTokens, sessions, users } from "@/db/schema";
 import { isAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -55,4 +56,18 @@ export async function unblockUser(formData: FormData): Promise<void> {
   const userId = Number(formData.get("userId"));
   db.update(users).set({ blockedAt: null }).where(eq(users.id, userId)).run();
   revalidatePath("/admin/moderation");
+}
+
+export async function adminRemoveDancer(id: number): Promise<string | null> {
+  await requireAdmin();
+  if (!Number.isSafeInteger(id) || id <= 0) return "Invalid dancer.";
+  // Recheck both links in the DELETE itself, even if the page was opened earlier.
+  const removed = db.delete(dancers).where(unlinkedDancer(id)).returning({ slug: dancers.slug }).get();
+  if (!removed) return "This profile changed or has linked dances or clips. Reload the page to check it.";
+
+  revalidatePath(`/dancers/${removed.slug}`);
+  revalidatePath("/dancers");
+  revalidatePath("/search");
+  revalidatePath("/sitemap.xml");
+  redirect("/dancers");
 }

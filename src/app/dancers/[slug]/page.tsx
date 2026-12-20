@@ -4,6 +4,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { dancers } from "@/db/schema";
 import { DancerClipRow } from "@/components/DancerClipRow";
+import { RemoveDancer } from "@/components/RemoveDancer";
+import { canRemoveDancer } from "@/lib/data/dancers";
 import { DanceCard } from "@/components/DanceCard";
 import { clampPage, Pagination } from "@/components/Pagination";
 import { TabNav } from "@/components/TabNav";
@@ -127,6 +129,9 @@ export default async function DancerPage({
           )}
           <Pagination page={page} totalPages={moveTotalPages} basePath={basePath} params={{ tab: "moves" }} />
         </>
+      )}
+      {isAdmin(user) && (
+        <RemoveDancer id={dancer.id} name={dancer.name} canRemove={canRemoveDancer(dancer.id)} />
       )}
     </div>
   );
