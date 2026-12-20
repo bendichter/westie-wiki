@@ -116,14 +116,14 @@ export function CoverageBar({
                   width: `${(Math.max(0, Math.min(s.end, duration) - s.start) / duration) * 100}%`,
                 }}
                 className={`absolute inset-y-0 min-w-[3px] cursor-pointer rounded-full transition-colors hover:bg-denim-deep ${
-                  activeIds.has(s.id) ? "bg-amber" : "bg-denim/60"
+                  activeIds.has(s.id) ? "bg-spotlight" : "bg-denim/60"
                 }`}
               />
             ))
           : null}
         <span
           ref={markerRef}
-          className={`pointer-events-none absolute top-1/2 left-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber ring-2 ring-paper ${
+          className={`pointer-events-none absolute top-1/2 left-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-spotlight ring-2 ring-paper ${
             duration > 0 ? "" : "hidden"
           }`}
         />

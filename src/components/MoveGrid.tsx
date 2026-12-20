@@ -9,7 +9,7 @@ import { selectPreviews } from "@/lib/move-poster";
 import { Preview } from "./DirectoryControls";
 
 export function difficultyDot(level: string) {
-  const color = level === "beginner" ? "bg-green-600" : level === "advanced" ? "bg-red-600" : "bg-amber-500";
+  const color = level === "beginner" ? "bg-success" : level === "advanced" ? "bg-danger" : "bg-spotlight";
   return <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${color}`} />;
 }
 
@@ -81,7 +81,7 @@ export async function MoveGrid({ rows, home = false }: { rows: GridMove[]; home?
                   <svg
                     className="rounded-md bg-black/65 p-1.5 border border-white/70 size-8"
                     viewBox="0 0 20 20"
-                    fill={saved.has(move.id) ? "#ffb532" : "none"}
+                    fill={saved.has(move.id) ? "var(--color-spotlight)" : "none"}
                     stroke="currentColor"
                     strokeWidth="1.6"
                     aria-hidden
@@ -105,7 +105,7 @@ export async function MoveGrid({ rows, home = false }: { rows: GridMove[]; home?
                 </span>
               )}
               <span>
-                {move.examples} example{move.examples === 1 ? "" : "s"}
+                {move.difficulty && <span aria-hidden className="hidden sm:inline">· </span>}{move.examples} example{move.examples === 1 ? "" : "s"}
               </span>
             </div>
           </li>

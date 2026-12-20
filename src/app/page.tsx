@@ -66,7 +66,7 @@ export default function HomePage() {
       <section className="text-center -mt-2 md:mt-1">
         <h1 className="font-bold tracking-tight leading-[1.12] text-[clamp(1.45rem,7.35vw,3.125rem)]">
           Learn West Coast Swing,{" "}
-          <em className="block lg:inline font-body font-semibold text-[#93430f]">move by move.</em>
+          <em className="block lg:inline font-body font-semibold text-amber">move by move.</em>
         </h1>
         <p className="hidden sm:block mt-3 text-ink-soft text-lg">
           Explore real performances, discover new patterns, and practice your favorite moves.
@@ -100,7 +100,7 @@ export default function HomePage() {
         <section className="mt-8 sm:mt-11">
           <div className="flex justify-between gap-2 items-baseline mb-4">
             <h2 className="text-2xl sm:text-3xl font-bold">Popular moves</h2>
-            <Link href="/moves" className="font-semibold text-sm sm:text-base text-[#93430f] hover:underline">
+            <Link href="/moves" className="font-semibold text-sm sm:text-base text-amber hover:underline">
               Browse all<span className="hidden sm:inline"> moves</span> →
             </Link>
           </div>
