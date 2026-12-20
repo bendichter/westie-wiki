@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { dancers } from "@/db/schema";
+import { DancerClipRow } from "@/components/DancerClipRow";
 import { DanceCard } from "@/components/DanceCard";
 import { clampPage, Pagination } from "@/components/Pagination";
 import { TabNav } from "@/components/TabNav";
@@ -106,32 +106,23 @@ export default async function DancerPage({
             </EmptyState>
           ) : (
             <div className="space-y-10">
-              {pagedGroups.map((group) => (
-                <section key={group.moveId}>
-                  <div className="flex items-baseline gap-3 mb-4">
-                    <h2 className="text-xl font-bold">
-                      <Link href={`/moves/${group.moveSlug}`} className="text-denim hover:underline">
-                        {group.moveName}
-                      </Link>
-                    </h2>
-                    <span className="font-mono text-xs text-muted">
-                      {group.clips.length} clip{group.clips.length === 1 ? "" : "s"}
-                    </span>
-                    <div className="slot-line flex-1 self-center hidden sm:block" aria-hidden />
-                  </div>
-                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                    {groupClipsByDance(group.clips).map((g) => (
+              {pagedGroups.map((group) => {
+                // Lead with one clip per dance, then show each additional timestamp separately.
+                const dances = groupClipsByDance(group.clips);
+                const clips = [...dances.map(d => d.primary), ...dances.flatMap(d => d.extras)];
+                return (
+                  <DancerClipRow key={group.moveId} name={group.moveName} slug={group.moveSlug}>
+                    {clips.map(clip => (
                       <VideoCard
-                        key={g.primary.id}
-                        video={g.primary}
-                        extraClips={g.extras}
+                        key={clip.id}
+                        video={clip}
                         currentUserId={user?.id ?? null}
                         currentUserIsAdmin={isAdmin(user)}
                       />
                     ))}
-                  </div>
-                </section>
-              ))}
+                  </DancerClipRow>
+                );
+              })}
             </div>
           )}
           <Pagination page={page} totalPages={moveTotalPages} basePath={basePath} params={{ tab: "moves" }} />
