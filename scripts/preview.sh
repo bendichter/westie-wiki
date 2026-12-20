@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 : "${FLY_API_TOKEN:?Set the FLY_PREVIEW_TOKEN secret}"
-: "${FLY_ORG:?Set the FLY_PREVIEW_ORG variable}"
+: "${FLY_PREVIEW_ORG:?Set the FLY_PREVIEW_ORG variable}"
 [[ "$PR" =~ ^[1-9][0-9]*$ ]]
 repo="repos/$GITHUB_REPOSITORY"
 app="westie-wiki-pr-$PR"
@@ -15,7 +15,7 @@ if [[ $(jq -r '.head.repo.full_name' <<< "$pr") != "$GITHUB_REPOSITORY" ]]; then
 fi
 sha=$(jq -er '.head.sha' <<< "$pr")
 state=$(jq -er '.state' <<< "$pr")
-apps=$(flyctl apps list --org "$FLY_ORG" --quiet | awk '{print $1}')
+apps=$(flyctl apps list --org "$FLY_PREVIEW_ORG" --quiet | awk '{print $1}')
 if [[ "$state" == closed ]]; then
   if grep -Fxq "$app" <<< "$apps"; then
     flyctl apps destroy "$app" --yes
@@ -36,9 +36,10 @@ else
   [[ -f "$source_dir/Dockerfile" && ! -L "$source_dir/Dockerfile" ]]
   printf '\nCOPY preview.db /app/preview.db\n' >> "$source_dir/Dockerfile"
   if ! grep -Fxq "$app" <<< "$apps"; then
-    flyctl apps create "$app" --org "$FLY_ORG" --yes
+    flyctl apps create "$app" --org "$FLY_PREVIEW_ORG" --yes
   fi
-  (cd "$source_dir" && flyctl deploy --app "$app" --remote-only --ha=false --yes)
+  # Build in the isolated GitHub runner so stacked PRs do not share a remote builder.
+  (cd "$source_dir" && flyctl deploy --app "$app" --local-only --ha=false --yes)
   curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 5 \
     --max-time 20 --output /dev/null "$url/"
   body="[Open live preview]($url) · \`${sha:0:7}\`"$'\n\n'"Snapshot of public wiki content. Edits are temporary. Use test credentials only."
