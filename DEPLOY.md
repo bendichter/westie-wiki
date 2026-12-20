@@ -43,10 +43,19 @@ deploy:
 
 ### Continuous deployment
 
-`.github/workflows/fly-deploy.yml` deploys on every push to `main`, using the app-scoped
-`FLY_API_TOKEN` secret already set on the GitHub repo. Delete the workflow file if you'd
-rather deploy manually. Note the workflow runs plain `flyctl deploy` — after the FIRST
-manual `fly deploy --ha=false`, the machine count is already 1 and later deploys keep it.
+The Fly Deploy workflow builds one Linux image in GitHub Actions. It reuses
+Docker layers and Chromium downloads between runs. Lint, unit tests and TypeScript
+use the dependencies from the image. The browser suite runs against the container
+with a disposable SQLite database on the runner. The test data never enters the image.
+
+PRs targeting `main` and manual runs only test the production image. The separate
+PR preview workflow handles preview hosting. On pushes to `main`, releases run
+one at a time. If the tested commit is still current, Actions pushes that exact image
+to Fly using the app-scoped `FLY_API_TOKEN`, deploys with `--ha=false` and checks
+the public homepage. The job summary records the image tag.
+
+To retry a failed release, rerun the latest push workflow in Actions. If a newer
+commit has landed, use that commit's run. The release step skips outdated commits.
 
 ### Pull request previews
 
