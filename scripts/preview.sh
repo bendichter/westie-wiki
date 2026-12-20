@@ -38,7 +38,15 @@ else
   if ! grep -Fxq "$app" <<< "$apps"; then
     flyctl apps create "$app" --org "$FLY_PREVIEW_ORG" --yes
   fi
-  # Build in the isolated GitHub runner so stacked PRs do not share a remote builder.
+  # First deploy can succeed without a public address. Reconcile both
+  # families before building so DNS can propagate during the build.
+  ips=$(flyctl ips list --app "$app" --json)
+  if ! jq -e 'any(.[]; .Type == "v6")' <<< "$ips" >/dev/null; then
+    flyctl ips allocate-v6 --app "$app"
+  fi
+  if ! jq -e 'any(.[]; .Type == "shared_v4" or .Type == "v4")' <<< "$ips" >/dev/null; then
+    flyctl ips allocate-v4 --shared --app "$app"
+  fi
   (cd "$source_dir" && flyctl deploy --app "$app" --local-only --ha=false --yes)
   curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 5 \
     --max-time 20 --output /dev/null "$url/"

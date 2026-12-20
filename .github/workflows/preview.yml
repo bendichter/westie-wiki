@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
       - uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
         with:
-          version: 0.4.69
+          version: "0.5.38"
       - name: Export public wiki content on production
         run: bash scripts/preview-data.sh
         env:
