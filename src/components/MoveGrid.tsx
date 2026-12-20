@@ -53,7 +53,7 @@ export async function MoveGrid({ rows, home = false }: { rows: GridMove[]; home?
         const preview = previews.get(move.id);
         const label = saved.has(move.id) ? "Remove from favorites" : "Add to favorites";
         const url = `/moves/${move.slug}`;
-        const danceSlug = preview?.clip.danceSlug;
+        const danceSlug = home && preview?.clip.danceSlug;
         return (
           <li key={move.id} className="min-w-0">
             <div className="relative aspect-video rounded-lg bg-denim-deep">
