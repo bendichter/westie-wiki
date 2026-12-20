@@ -535,6 +535,18 @@ async function main() {
   await expectText(page, `Follow ${run}`);
   await page.goto(`${BASE}/dancers?q=Lead ${run}`);
   await expectText(page, `Lead ${run}`);
+  log("dancer directory combines name, sort and annotated move");
+  const directory = page.getByRole("search", { name: "Dancers" });
+  await directory.getByLabel("Sort by").selectOption("annotations");
+  await page.waitForURL(u => u.searchParams.get("sort") === "annotations");
+  await directory.getByLabel("Has move").selectOption("sugar-push");
+  await page.waitForURL(u => u.searchParams.get("move") === "sugar-push");
+  await page.locator("main li").getByText(`Lead ${run}`, { exact: true }).waitFor();
+  if (await page.locator("main li").count() !== 1) throw new Error("Name filter lost");
+  await directory.getByLabel("Has move").selectOption("anchor-step");
+  await expectText(page, "No dancers found");
+  await page.getByRole("link", { name: "Clear filters" }).click();
+  await page.waitForURL(`${BASE}/dancers?sort=annotations`);
   await page.goto(`${BASE}/events?q=Test Event ${run.toUpperCase()}`);
   await expectText(page, `Test Event ${run.toUpperCase()}`);
 
