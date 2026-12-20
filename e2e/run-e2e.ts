@@ -395,9 +395,20 @@ async function main() {
   await page.getByRole("button", { name: "◼ stop loop" }).waitFor({ timeout: 15000 });
   await page.getByRole("button", { name: "Cancel" }).click();
 
-  log("the Moves thumbnail opens the move article with its examples");
+  log("hover previews the mapped clip and clicking opens its normal-speed loop");
   await page.goto(`${BASE}/moves?q=Sugar+Push`);
-  await page.getByRole("link", { name: "View Sugar Push and examples", exact: true }).click();
+  const thumbnail = page.getByRole("link", { name: "Watch Sugar Push in the mapped dance" });
+  const destination = await thumbnail.getAttribute("href");
+  if (!destination?.includes("?clip=")) throw new Error("thumbnail missing clip");
+  await thumbnail.hover();
+  await page.locator('[aria-label="Move preview"] iframe').waitFor();
+  await thumbnail.click();
+  await page.waitForURL(new URL(destination, BASE).href);
+  await page.getByRole("button", { name: "◼ stop loop", exact: true }).waitFor();
+
+  log("the move title still opens the article");
+  await page.goto(`${BASE}/moves?q=Sugar+Push`);
+  await page.getByRole("link", { name: "Sugar Push", exact: true }).first().click();
   await page.waitForURL(`${BASE}/moves/sugar-push`);
   await page.locator("#examples").getByText("0:15 — 0:20", { exact: false }).first().waitFor();
 

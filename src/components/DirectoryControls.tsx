@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { youtubeThumbnailUrl } from "@/lib/youtube";
 import Link from "next/link";
+import { HoverClip, type PreviewClip } from "./HoverClip";
 
 export function CatalogSearch({
   query = "",
@@ -95,42 +96,44 @@ export function SortMoves({ sort }: { sort?: string }) {
 }
 
 export function Preview({
-  youtubeId,
+  clip,
   href,
   label,
   poster,
 }: {
-  youtubeId: string;
+  clip: PreviewClip;
   href: string;
   label: string;
   poster?: string;
 }) {
   const [failed, setFailed] = useState(false);
-  const fallback = youtubeThumbnailUrl(youtubeId);
+  const fallback = youtubeThumbnailUrl(clip.youtubeId);
   return (
-    <Link
-      href={href}
-      aria-label={label}
-      className="group absolute inset-0 cursor-pointer overflow-hidden rounded-lg bg-ink"
-    >
-      {!failed && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={poster || fallback}
-          alt=""
-          loading="lazy"
-          className="h-full w-full object-cover motion-safe:transition-transform group-hover:scale-105"
-          onError={(e) => {
-            if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
-            else setFailed(true);
-          }}
-        />
-      )}
-      <span className="absolute bottom-2 left-2 grid place-items-center w-10 h-8 bg-black/65 border border-white/70 text-white rounded-md group-hover:bg-denim">
-        <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
-          <path d="M4 2v16l13-8z" />
-        </svg>
-      </span>
-    </Link>
+    <HoverClip clip={clip}>
+      <Link
+        href={href}
+        aria-label={label}
+        className="group absolute inset-0 cursor-pointer overflow-hidden rounded-lg bg-ink"
+      >
+        {!failed && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={poster || fallback}
+            alt=""
+            loading="lazy"
+            className="h-full w-full object-cover motion-safe:transition-transform group-hover:scale-105"
+            onError={(e) => {
+              if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+              else setFailed(true);
+            }}
+          />
+        )}
+        <span className="absolute bottom-2 left-2 grid place-items-center w-10 h-8 bg-black/65 border border-white/70 text-white rounded-md group-hover:bg-denim">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
+            <path d="M4 2v16l13-8z" />
+          </svg>
+        </span>
+      </Link>
+    </HoverClip>
   );
 }

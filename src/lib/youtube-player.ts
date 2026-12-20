@@ -4,6 +4,7 @@ export type YTPlayer = {
   getCurrentTime: () => number;
   getDuration: () => number;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  mute: () => void;
   playVideo: () => void;
   setPlaybackRate: (rate: number) => void;
   cueVideoById: (videoId: string, startSeconds?: number) => void;
