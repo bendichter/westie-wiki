@@ -309,6 +309,29 @@ async function main() {
   await page.locator("aside").getByText("Two-hand").waitFor({ state: "visible", timeout: 15000 });
   await shot(page, "16-dance-annotated");
 
+  log("hovering the coverage bar identifies moves without selecting them");
+  const timelinePage = await browser.newPage();
+  // Supply a known duration without depending on the external video being playable.
+  await timelinePage.route("https://www.youtube.com/iframe_api", (route) =>
+    route.fulfill({ contentType: "application/javascript", body: `
+      window.YT = { Player: class {
+        constructor(el, options) { options.events.onReady(); }
+        getDuration() { return 120; }
+        getCurrentTime() { return 0; }
+        destroy() {}
+      }};
+      window.onYouTubeIframeAPIReady();
+    ` })
+  );
+  await timelinePage.goto(danceUrl);
+  for (const label of ["0:15 Sugar Push", "0:22 Whip"]) {
+    await timelinePage.locator(`button[aria-label="${label}"]`).hover();
+    await timelinePage.locator('[role="tooltip"]').filter({ hasText: label.slice(5) }).waitFor();
+  }
+  await timelinePage.mouse.move(0, 0);
+  await timelinePage.locator('[role="tooltip"]').waitFor({ state: "hidden" });
+  await timelinePage.close();
+
   log("clicking a timeline segment loads it into the form for editing");
   await page.getByRole("button", { name: "0:15–0:19" }).click();
   await expectText(page, "Edit this move");

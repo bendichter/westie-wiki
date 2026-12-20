@@ -34,6 +34,7 @@ export function CoverageBar({
   onSelect: (id: number) => void;
   onSeek: (seconds: number) => void;
 }) {
+  const [hoveredId, setHoveredId] = useState<number | null>(null);
   const markerRef = useRef<HTMLSpanElement>(null);
   // only the player knows how long the video is
   const [duration, setDuration] = useState(0);
@@ -79,6 +80,7 @@ export function CoverageBar({
     return total;
   }, [segments, duration]);
 
+  const hovered = duration > 0 ? segments.find((s) => s.id === hoveredId) : undefined;
   const count = clips.length;
   const summary =
     count === 0
@@ -106,7 +108,12 @@ export function CoverageBar({
                 key={s.id}
                 type="button"
                 tabIndex={-1}
-                title={`${formatTimestamp(s.start)} ${labels[s.id] ?? ""}`}
+                aria-label={`${formatTimestamp(s.start)} ${labels[s.id] ?? ""}`}
+                onPointerEnter={(e) => {
+                  if (e.pointerType !== "touch") setHoveredId(s.id);
+                }}
+                onPointerLeave={() => setHoveredId(null)}
+                onPointerCancel={() => setHoveredId(null)}
                 onClick={(e) => {
                   e.stopPropagation();
                   onSelect(s.id);
@@ -121,6 +128,18 @@ export function CoverageBar({
               />
             ))
           : null}
+        {hovered && (
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute bottom-full z-20 mb-2 w-max max-w-[min(16rem,100%)] -translate-x-1/2 rounded-md bg-ink px-3 py-1.5 text-center font-display text-sm font-semibold text-paper shadow-md wrap-anywhere"
+            style={{
+              // Keep the entire hint inside the bar, even for the first and last moves.
+              left: `clamp(min(8rem, 50%), ${((hovered.start + Math.min(hovered.end, duration)) / 2 / duration) * 100}%, max(100% - 8rem, 50%))`,
+            }}
+          >
+            {labels[hovered.id]} <span className="font-mono text-xs">{formatTimestamp(hovered.start)}</span>
+          </span>
+        )}
         <span
           ref={markerRef}
           className={`pointer-events-none absolute top-1/2 left-0 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber ring-2 ring-paper ${
