@@ -379,6 +379,7 @@ export default async function MovePage({
                     <VideoCard
                       key={group.primary.id}
                       video={group.primary}
+                      linkVideoTitle
                       extraClips={group.extras}
                       currentUserId={editor?.id ?? null}
                       currentUserIsAdmin={editorIsAdmin}

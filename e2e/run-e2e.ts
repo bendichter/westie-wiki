@@ -446,7 +446,12 @@ async function main() {
   await expectText(page, "0:15 — 0:20");
   await expectText(page, "Dance Song");
 
-  const removeClip = page.locator("#examples").getByRole("button", { name: "Remove", exact: true });
+  const examples = page.locator("#examples");
+  if (await examples.getByText("Watch on YouTube", { exact: true }).count()) {
+    throw new Error("Move examples should link the video title instead of showing a separate label");
+  }
+  await examples.locator('a[href*="youtube.com/watch"]').first().waitFor();
+  const removeClip = examples.getByRole("button", { name: "Remove", exact: true });
   if (await removeClip.count()) throw new Error("Remove visible in read mode");
   await editPage.click();
   await removeClip.first().waitFor();
