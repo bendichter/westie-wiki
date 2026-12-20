@@ -48,6 +48,40 @@ deploy:
 rather deploy manually. Note the workflow runs plain `flyctl deploy` — after the FIRST
 manual `fly deploy --ha=false`, the machine count is already 1 and later deploys keep it.
 
+### Pull request previews
+
+After the preview workflow lands on main, pushes to same-repository PRs (including
+stacked PRs) update a public `https://westie-wiki-pr-<number>.fly.dev` app. The bot
+posts one link after the homepage responds. Closing or merging destroys the app.
+Forks are skipped. Only grant repository write access to trusted contributors.
+
+Use a dedicated [Fly organization](https://fly.io/docs/blueprints/review-apps-guide/)
+for previews. Its [organization token](https://fly.io/docs/security/tokens/) can
+create and destroy apps across that organization. Keep production separate.
+With both CLIs signed in, replace the slug and run from the repo root in Bash:
+
+```bash
+set -o pipefail
+org=your-preview-org-slug
+fly tokens create org --org "$org" --name westie-pr-previews --expiry 8760h |
+  gh secret set FLY_PREVIEW_TOKEN &&
+  gh variable set FLY_PREVIEW_ORG --body "$org"
+```
+
+Rotate the token before the year expires. The workflow skips runs until the variable
+is set. To start an already-open PR or retry cleanup for a closed one, use Actions →
+PR preview → Run workflow on main, or run:
+
+```sh
+gh workflow run preview.yml --ref main -f pr=1
+```
+
+Each preview uses one auto-stopping machine with a seeded SQLite file on its
+ephemeral filesystem. Edits can disappear on restart or deploy. Use only test data
+and throwaway credentials. No production volume, email credentials, admin list or
+backups are attached. Fly builds and machines can incur charges. If cleanup fails,
+rerun the workflow for that PR before removing the token or disabling previews.
+
 ### Password-reset email (Resend)
 
 Password reset works out of the box but only *logs* the reset link to the server console
