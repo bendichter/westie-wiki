@@ -14,12 +14,10 @@ export function useYouTubeLoop({
   videoId,
   initialStart = "",
   initialEnd = "",
-  initialRate = null,
 }: {
   videoId: string | null;
   initialStart?: string;
   initialEnd?: string;
-  initialRate?: number | null;
 }) {
   const playerHostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
@@ -31,7 +29,7 @@ export function useYouTubeLoop({
     setPreviewEnd(null);
     setEndInput(value);
   }
-  const [loopRate, setLoopRate] = useState<number | null>(initialRate);
+  const [loopRate, setLoopRate] = useState<number | null>(null);
 
   const loopStartSec = parseTimestamp(start.trim());
   const loopEndSec = parseTimestamp(end.trim()) ?? previewEnd;

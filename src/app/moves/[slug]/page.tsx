@@ -6,8 +6,6 @@ import { db } from "@/db";
 import { favorites, moveRelations, moves } from "@/db/schema";
 import { CommentSection } from "@/components/CommentSection";
 import { JsonLd } from "@/components/JsonLd";
-import { countCues } from "@/lib/count-cues";
-import { MovePractice } from "@/components/MovePractice";
 import { LiteYouTube } from "@/components/LiteYouTube";
 import { DefaultHandholdPicker } from "@/components/DefaultHandholdPicker";
 import { MoveMarkdown } from "@/components/MoveMarkdown";
@@ -140,16 +138,6 @@ export default async function MovePage({
   // one example beside the description: a timed clip shows the move itself,
   // where an untimed video is usually a whole tutorial
   const leadClip = videos.find(v => v.danceSlug && v.endSec != null) ?? videos.find(v => v.danceSlug) ?? null;
-  const example = leadClip && (
-    <LiteYouTube
-      youtubeId={leadClip.youtubeId}
-      title={leadClip.title ?? "Video example"}
-      portrait={leadClip.portrait}
-      href={`/dances/${leadClip.danceSlug}?clip=${leadClip.id}`}
-    />
-  );
-  const countTags = tags.filter(t => ["6-count","8-count"].includes(t.slug));
-  const counts = countTags.length === 1 ? Number(countTags[0].slug[0]) : 0;
   const comments = getMoveComments(move.id).map((c) => ({
     ...c,
     timeAgoLabel: timeAgo(c.createdAt),
@@ -262,13 +250,12 @@ export default async function MovePage({
         <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
           {leadClip ? (
             <figure className="lg:col-start-2 lg:row-start-1">
-              {leadClip.endSec != null && leadClip.endSec > leadClip.startSec ? (
-                <MovePractice key={leadClip.id} youtubeId={leadClip.youtubeId}
-                  start={leadClip.startSec} end={leadClip.endSec} counts={counts}
-                  cues={countCues(move.description)}>
-                  {example}
-                </MovePractice>
-              ) : example}
+              <LiteYouTube
+                youtubeId={leadClip.youtubeId}
+                title={leadClip.title ?? "Video example"}
+                portrait={leadClip.portrait}
+                href={`/dances/${leadClip.danceSlug}?clip=${leadClip.id}`}
+              />
               <figcaption className="mt-2 font-display text-sm text-muted">
                 {leadClip.dancers.length > 0 ? (
                   <span className="text-ink-soft">{leadClip.dancers.map((d) => d.name).join(" & ")}</span>
