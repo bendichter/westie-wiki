@@ -14,10 +14,12 @@ export function useYouTubeLoop({
   videoId,
   initialStart = "",
   initialEnd = "",
+  initialRate = null,
 }: {
   videoId: string | null;
   initialStart?: string;
   initialEnd?: string;
+  initialRate?: number | null;
 }) {
   const playerHostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
@@ -29,7 +31,7 @@ export function useYouTubeLoop({
     setPreviewEnd(null);
     setEndInput(value);
   }
-  const [loopRate, setLoopRate] = useState<number | null>(null);
+  const [loopRate, setLoopRate] = useState<number | null>(initialRate);
 
   const loopStartSec = parseTimestamp(start.trim());
   const loopEndSec = parseTimestamp(end.trim()) ?? previewEnd;
@@ -46,6 +48,14 @@ export function useYouTubeLoop({
   // create the player for the first video; switching to another video cues it
   // in place and stops any running loop
   useEffect(() => {
+    // In local development YouTube sometimes rejects numeric loopback
+    // origins. Keep the exact dance URL, including its clip and fragment.
+    if (process.env.NODE_ENV === "development" && location.hostname === "127.0.0.1") {
+      const local = new URL(location.href);
+      local.hostname = "localhost";
+      location.replace(local.href);
+      return;
+    }
     if (!videoId) return;
     if (playerRef.current) {
       setLoopRate(null);
@@ -66,6 +76,11 @@ export function useYouTubeLoop({
       cancelled = true;
     };
   }, [videoId]);
+
+  useEffect(() => () => {
+    playerRef.current?.destroy();
+    playerRef.current = null;
+  }, []);
 
   // while looping, snap back to the clip start whenever playback leaves the segment
   useEffect(() => {

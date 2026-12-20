@@ -6,7 +6,7 @@ export function SiteFooter() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 grid gap-6 sm:grid-cols-2 text-sm">
         <div>
           <div className="font-display text-lg font-bold text-paper">
-            Westie<span className="text-amber">&nbsp;Wiki</span>
+            Westie<span className="text-spotlight">&nbsp;Wiki</span>
           </div>
           <p className="mt-2 leading-relaxed max-w-md">
             A community-edited catalog of West Coast Swing moves, video examples, and learning

@@ -117,7 +117,7 @@ export default async function ProfilePage() {
       {(user.emailVerifiedAt || activeUntil) && <ImportToken activeUntil={activeUntil} />}
 
       <div className="grid gap-10 lg:grid-cols-2">
-        <section>
+        <section id="favorites">
           <h2 className="text-xl font-bold mb-4">Favorite moves</h2>
           {favoriteMoves.length === 0 ? (
             <EmptyState title="No favorites yet">

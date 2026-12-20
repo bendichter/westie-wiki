@@ -37,14 +37,14 @@ export function VideoCard({
 }) {
   return (
     <div className="bg-panel border border-line rounded-lg overflow-hidden">
-      <LiteYouTube
-        youtubeId={video.youtubeId}
-        startSec={video.startSec}
-        endSec={video.endSec}
-        title={video.title ?? "Video example"}
-        portrait={video.portrait}
-        href={video.danceSlug ? `/dances/${video.danceSlug}?clip=${video.id}` : undefined}
-      />
+      {video.danceSlug && (
+        <LiteYouTube
+          youtubeId={video.youtubeId}
+          title={video.title ?? "Video example"}
+          portrait={video.portrait}
+          href={`/dances/${video.danceSlug}?clip=${video.id}`}
+        />
+      )}
       <div className="p-3.5">
         {/* clip bars: labeled segments in the wiki's slot motif, at most 2 lines.
             A handhold-labeled annotation takes a whole line with its handhold
