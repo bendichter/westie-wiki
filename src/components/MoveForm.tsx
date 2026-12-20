@@ -1,5 +1,6 @@
 "use client";
 
+import { splitMoveTags } from "@/lib/move-counts";
 import { useActionState } from "react";
 import { createMove, updateMove, type MoveFormState } from "@/lib/actions/moves";
 import {
@@ -28,6 +29,7 @@ type MoveFormProps = {
 };
 
 export function MoveForm({ mode, initialName, initial }: MoveFormProps) {
+  const { counts, otherTags } = splitMoveTags(initial?.tags ?? []);
   const action = mode === "create" ? createMove : updateMove;
   const [state, formAction, pending] = useActionState<MoveFormState, FormData>(action, {
     error: null,
@@ -43,8 +45,8 @@ export function MoveForm({ mode, initialName, initial }: MoveFormProps) {
         </>
       ) : null}
 
-      <div className="grid sm:grid-cols-[1fr_200px] gap-4">
-        <div>
+      <div className="grid grid-cols-2 sm:grid-cols-[1fr_160px_170px] gap-4">
+        <div className="col-span-2 sm:col-span-1">
           <Label htmlFor="name">Move name</Label>
           <Input id="name" name="name" required minLength={2} maxLength={80} defaultValue={initial?.name ?? initialName} />
           <FieldHint>The name most dancers would recognize. Add other names below.</FieldHint>
@@ -57,6 +59,21 @@ export function MoveForm({ mode, initialName, initial }: MoveFormProps) {
             <option value="intermediate">Intermediate</option>
             <option value="advanced">Advanced</option>
           </Select>
+        </div>
+        <div>
+          <Label htmlFor="counts">Number of counts</Label>
+          <Input
+            id="counts"
+            name="counts"
+            placeholder="e.g. 6"
+            defaultValue={counts.join(", ")}
+            pattern={String.raw`\s*[1-9]\d*(\s*,\s*[1-9]\d*)*\s*`}
+            title="Enter positive whole numbers separated by commas"
+            aria-describedby="counts-hint"
+          />
+          <p id="counts-hint" className="mt-1 text-[13px] text-muted font-display">
+            For multiple counts, use commas.
+          </p>
         </div>
       </div>
 
@@ -100,8 +117,8 @@ export function MoveForm({ mode, initialName, initial }: MoveFormProps) {
         <Input
           id="tags"
           name="tags"
-          placeholder="e.g. whip family, 8-count, spins & turns"
-          defaultValue={initial?.tags.join(", ")}
+          placeholder="e.g. whip family, spins & turns"
+          defaultValue={otherTags.join(", ")}
         />
         <FieldHint>Comma-separated. New tags are created automatically.</FieldHint>
       </div>

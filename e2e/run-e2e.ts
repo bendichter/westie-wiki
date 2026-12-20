@@ -166,6 +166,7 @@ async function main() {
     .fill(
       "A test pattern, commonly taught with a triple.[^1]\n\n## Counts\n\n- 1-2 walk walk\n- 3&4 triple\n\n[^1]: Test Citation, Imaginary Dance Manual"
     );
+  await page.getByLabel("Number of counts").fill("4");
   await page.getByLabel("Tags").fill("test tag, whip family");
   await page.getByRole("button", { name: "Create move" }).click();
   await page.waitForURL(/\/moves\/test-move-/);
@@ -197,10 +198,15 @@ async function main() {
   log("edit the move");
   await page.goto(`${moveUrl}/edit`);
   await page.getByLabel("Description").fill("A test pattern, now improved.\n\n## Counts\n\n- 1-2 walk walk\n- 3&4 triple\n- 5&6 anchor");
+  const counts = page.getByLabel("Number of counts");
+  if (await counts.inputValue() !== "4") throw new Error("Saved count missing from move editor");
+  await counts.fill("6");
   await page.getByLabel("Edit summary").fill("Added the anchor");
   await page.getByRole("button", { name: "Save changes" }).click();
   await page.waitForURL(moveUrl);
   await expectText(page, "now improved");
+  await page.getByText("6-count", { exact: true }).first().waitFor();
+  if (await page.getByText("4-count", { exact: true }).count()) throw new Error("Old count retained");
 
   log("history shows 2 revisions with diff");
   await page.goto(`${moveUrl}/history`);

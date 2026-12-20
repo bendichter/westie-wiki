@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { getCurrentUser, isVerified, VERIFY_TO_EDIT_ERROR, checkWriteRateLimit, WRITE_RATE_LIMIT_ERROR } from "@/lib/auth";
 import { getLatestRevisionNo, getRevision } from "@/lib/data/moves";
+import { moveTagsWithCounts } from "@/lib/move-counts";
 import { slugify, uniqueSlug } from "@/lib/slug";
 
 export type MoveFormState = { error: string | null };
@@ -38,7 +39,7 @@ function parseTagNames(raw: string): string[] {
         .map((s) => s.trim())
         .filter(Boolean)
     ),
-  ].slice(0, 10);
+  ];
 }
 
 function parseDifficulty(raw: string): Difficulty | null {
@@ -79,7 +80,12 @@ function parseMoveForm(formData: FormData): { ok: true; data: ParsedMoveForm } |
   const name = String(formData.get("name") ?? "").trim();
   const description = String(formData.get("description") ?? "").replace(/\r\n/g, "\n").trim();
   const aliases = parseAliases(String(formData.get("aliases") ?? ""));
-  const tagNames = parseTagNames(String(formData.get("tags") ?? ""));
+  const tagNames = moveTagsWithCounts(
+    parseTagNames(String(formData.get("tags") ?? "")),
+    String(formData.get("counts") ?? "")
+  );
+  if (!tagNames) return { ok: false, error: "Enter positive whole numbers for counts, separated by commas." };
+  if (tagNames.length > 10) return { ok: false, error: "Use at most 10 tags, including counts." };
   const difficulty = parseDifficulty(String(formData.get("difficulty") ?? ""));
   const editSummary = String(formData.get("editSummary") ?? "").trim().slice(0, 200);
 
