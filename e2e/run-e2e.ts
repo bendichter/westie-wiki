@@ -461,6 +461,10 @@ async function main() {
   await page.unroute("https://www.youtube.com/iframe_api");
   await thumbnail.click();
   await page.waitForURL(`${BASE}/moves/sugar-push`);
+  await page.locator('figure a[href^="/dances/"][href*="?clip="]').first().waitFor();
+  if (await page.getByRole("button", { name: "Practice this example" }).count()) {
+    throw new Error("Move articles should link directly to clips without a practice player");
+  }
   await page.locator("#examples").getByText("0:15 — 0:20", { exact: false }).first().waitFor();
 
   log("dancer page groups clips by move under the Moves tab");
