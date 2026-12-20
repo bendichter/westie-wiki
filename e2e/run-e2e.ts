@@ -345,12 +345,45 @@ async function main() {
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await expectText(page, "0:15–0:20");
 
-  log("loop buttons are enabled once start and end are set");
+  log("timeline selections automatically loop at 1× and keep open ends blank");
   await page.getByRole("button", { name: "0:15–0:20" }).click();
-  const loopButton = page.getByRole("button", { name: "↻ loop", exact: true });
-  if (await loopButton.isDisabled()) throw new Error("loop button should be enabled with start+end");
+  const stopLoop = page.getByRole("button", { name: "◼ stop loop", exact: true });
+  await stopLoop.waitFor();
+  await page.getByRole("button", { name: "0:22", exact: true }).click();
+  await stopLoop.waitFor();
+  if (await page.getByLabel("End (optional)").inputValue()) throw new Error("inferred end leaked into edit form");
+  await stopLoop.click();
+  await page.getByRole("button", { name: "↻ loop", exact: true }).waitFor();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expectText(page, "Mark a move");
+
+  log("a viewer can click a bar segment to loop at normal speed and seek away to stop");
+  const viewer = await browser.newPage();
+  await viewer.route("https://www.youtube.com/iframe_api", (route) =>
+    route.fulfill({ contentType: "application/javascript", body: `
+      window.YT = { Player: class {
+        constructor(el, options) { options.events.onReady(); }
+        getDuration() { return 120; }
+        getCurrentTime() { return 21; }
+        setPlaybackRate(rate) { document.body.dataset.rate = rate; }
+        seekTo(time) { document.body.dataset.seek = time; }
+        playVideo() {}
+        destroy() {}
+      }};
+      window.onYouTubeIframeAPIReady();
+    ` })
+  );
+  await viewer.goto(danceUrl);
+  const bar = viewer.locator('div[aria-hidden="true"]').filter({ has: viewer.locator("button[tabindex='-1']") }).last();
+  await bar.locator("button").first().click();
+  await viewer.getByRole("button", { name: "◼ stop loop", exact: true }).waitFor();
+  await viewer.locator('body[data-rate="1"][data-seek="15"]').waitFor();
+  // Simulated playback is past the end. Check that the timer seeks back again.
+  await viewer.evaluate(() => delete document.body.dataset.seek);
+  await viewer.locator('body[data-seek="15"]').waitFor();
+  await bar.click({ position: { x: 2, y: 3 } });
+  await viewer.getByRole("button", { name: "↻ loop", exact: true }).waitFor();
+  await viewer.close();
 
   log("loop tool: paste a link with t=, set end, loop, share");
   await page.goto(`${BASE}/loop`);

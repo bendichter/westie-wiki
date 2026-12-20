@@ -23,11 +23,16 @@ export function useYouTubeLoop({
   const playerRef = useRef<YTPlayer | null>(null);
   const [playerReady, setPlayerReady] = useState(false);
   const [start, setStart] = useState(initialStart);
-  const [end, setEnd] = useState(initialEnd);
+  const [end, setEndInput] = useState(initialEnd);
+  const [previewEnd, setPreviewEnd] = useState<number | null>(null);
+  function setEnd(value: string) {
+    setPreviewEnd(null);
+    setEndInput(value);
+  }
   const [loopRate, setLoopRate] = useState<number | null>(null);
 
   const loopStartSec = parseTimestamp(start.trim());
-  const loopEndSec = parseTimestamp(end.trim());
+  const loopEndSec = parseTimestamp(end.trim()) ?? previewEnd;
   const canLoop =
     playerReady && loopStartSec != null && loopEndSec != null && loopEndSec > loopStartSec;
 
@@ -64,7 +69,7 @@ export function useYouTubeLoop({
 
   // while looping, snap back to the clip start whenever playback leaves the segment
   useEffect(() => {
-    if (loopRate == null || loopStartSec == null || loopEndSec == null) return;
+    if (!playerReady || loopRate == null || loopStartSec == null || loopEndSec == null || loopEndSec <= loopStartSec) return;
     const player = playerRef.current;
     if (!player) return;
     player.setPlaybackRate(loopRate);
@@ -84,7 +89,7 @@ export function useYouTubeLoop({
         /* player already destroyed */
       }
     };
-  }, [loopRate, loopStartSec, loopEndSec]);
+  }, [playerReady, loopRate, loopStartSec, loopEndSec]);
 
   function captureTime(setter: (v: string) => void) {
     const t = playerRef.current?.getCurrentTime();
@@ -98,13 +103,19 @@ export function useYouTubeLoop({
 
   /**
    * Load a segment into the clip controls and cue the player to it. Pass a
-   * rate to start looping it immediately (needs an end time).
+   * rate to loop immediately. A fallback end is for playback only.
    */
-  function loadSegment(startSec: number, endSec: number | null, loop: number | null = null) {
+  function loadSegment(
+    startSec: number,
+    endSec: number | null,
+    loop: number | null = null,
+    fallbackEnd: number | null = null,
+  ) {
     setStart(formatTimestamp(startSec));
-    setEnd(endSec != null ? formatTimestamp(endSec) : "");
-    setLoopRate(endSec != null ? loop : null);
-    jumpTo(startSec);
+    setEndInput(endSec != null ? formatTimestamp(endSec) : "");
+    setPreviewEnd(endSec == null ? fallbackEnd : null);
+    setLoopRate((endSec ?? fallbackEnd ?? 0) > startSec ? loop : null);
+    if (playerReady) jumpTo(startSec);
   }
 
   return {

@@ -7,7 +7,9 @@ import type { TimedClip } from "./useActiveClips";
 
 // a clip marked without an end time is drawn this long (about one six-count
 // pattern), so it shows on the bar without claiming the whole gap after it
-const OPEN_CLIP_SEC = 4;
+export function segmentEnd(clip: TimedClip, next?: TimedClip) {
+  return clip.endSec ?? Math.min(next?.startSec ?? Infinity, clip.startSec + 4);
+}
 
 /**
  * The whole dance as one slot line: marked moves are filled segments, the
@@ -61,7 +63,7 @@ export function CoverageBar({
       clips.map((c, i) => ({
         id: c.id,
         start: c.startSec,
-        end: c.endSec ?? Math.min(clips[i + 1]?.startSec ?? Infinity, c.startSec + OPEN_CLIP_SEC),
+        end: segmentEnd(c, clips[i + 1]),
       })),
     [clips]
   );
