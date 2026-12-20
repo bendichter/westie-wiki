@@ -13,11 +13,11 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund
 
 COPY . .
 # the build renders pages against a throwaway database
-RUN DATABASE_PATH=/tmp/build.db npx drizzle-kit migrate || true
+RUN DATABASE_PATH=/tmp/build.db npm run db:migrate
 RUN DATABASE_PATH=/tmp/build.db npm run build
 
 FROM node:22-slim
@@ -35,7 +35,7 @@ COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/drizzle ./drizzle
 COPY --from=builder /app/src ./src
-COPY --from=builder /app/drizzle.config.ts /app/next.config.ts /app/tsconfig.json /app/litestream.yml ./
+COPY --from=builder /app/next-env.d.ts /app/drizzle.config.ts /app/next.config.ts /app/tsconfig.json /app/litestream.yml ./
 COPY --from=builder /app/scripts/start.sh /app/start.sh
 RUN chmod +x /app/start.sh
 
