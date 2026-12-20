@@ -730,6 +730,10 @@ async function main() {
 
   log("admin can soft-delete and restore a move");
   await page.goto(`${BASE}/moves/whip`);
+  if (await page.getByRole("button", { name: /Delete move/ }).count()) {
+    throw new Error("Admin deletion visible while reading a move");
+  }
+  await editPage.click();
   await page.getByRole("button", { name: /Delete move \(admin/ }).click();
   await page.waitForURL(`${BASE}/moves`);
   const gone = await page.request.get(`${BASE}/moves/whip`);
