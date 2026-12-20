@@ -14,17 +14,19 @@ export function useYouTubeLoop({
   videoId,
   initialStart = "",
   initialEnd = "",
+  initialRate = null,
 }: {
   videoId: string | null;
   initialStart?: string;
   initialEnd?: string;
+  initialRate?: number | null;
 }) {
   const playerHostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
   const [playerReady, setPlayerReady] = useState(false);
   const [start, setStart] = useState(initialStart);
   const [end, setEnd] = useState(initialEnd);
-  const [loopRate, setLoopRate] = useState<number | null>(null);
+  const [loopRate, setLoopRate] = useState<number | null>(initialRate);
 
   const loopStartSec = parseTimestamp(start.trim());
   const loopEndSec = parseTimestamp(end.trim());
