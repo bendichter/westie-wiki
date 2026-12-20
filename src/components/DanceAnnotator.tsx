@@ -10,7 +10,7 @@ import {
 } from "@/lib/actions/dances";
 import { resolveMoveName, type MoveOption } from "@/lib/move-match";
 import { formatTimestamp } from "@/lib/time";
-import { CoverageBar } from "./CoverageBar";
+import { CoverageBar, segmentEnd } from "./CoverageBar";
 import { JoinCallout } from "./JoinPrompt";
 import { MoveCombobox } from "./MoveCombobox";
 import { ClipLoopControls, PlayerBox, StartEndFields } from "./LoopControls";
@@ -89,8 +89,7 @@ export function DanceAnnotator({
     if (!target) return;
     initialClipLoaded.current = true;
     // start looping the linked clip right away
-    if (currentUserId) loadAnnotation(target, 1);
-    else loadClip(target, 1);
+    loadClip(target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerReady, initialClipId, annotations]);
 
@@ -150,12 +149,13 @@ export function DanceAnnotator({
     }
   }
 
-  /**
-   * Load an annotation's segment into the clip controls (and cue the player to
-   * it). Pass a rate to start looping it immediately (needs an end time).
-   */
-  function loadClip(a: AnnotationItem, loop: number | null = null) {
-    yt.loadSegment(a.startSec, a.endSec, loop);
+  // Clicking the bar, choosing a timestamp and following a clip link all
+  // start the same normal-speed loop. Never write a guessed end into the form.
+  function loadClip(a: AnnotationItem) {
+    const next = annotations.find((clip) => clip.startSec > a.startSec);
+    const duration = playerReady ? playerRef.current?.getDuration() : undefined;
+    const fallbackEnd = Math.min(segmentEnd(a, next), duration || Infinity);
+    yt.loadSegment(a.startSec, a.endSec, 1, fallbackEnd);
     const player = playerWrapRef.current?.getBoundingClientRect();
     const controls = controlsRef.current?.getBoundingClientRect();
     // the controls are out of sight when the reader has scrolled down the
@@ -163,6 +163,11 @@ export function DanceAnnotator({
     const controlsHidden = !!player && !!controls && controls.top < Math.max(player.bottom, 0) - 1;
     if (currentUserId) {
       // someone who can mark tapped a move to edit it: show them the form
+      setEditingId(a.id);
+      setMoveName(a.move.name);
+      setVariantId(a.variantId != null ? String(a.variantId) : "");
+      setHandholdId(a.handholdId != null ? String(a.handholdId) : "");
+      setNote(a.note ?? "");
       setPanelOpen(true);
       if (controlsHidden) controlsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     } else {
@@ -173,16 +178,6 @@ export function DanceAnnotator({
       // doesn't play off-screen
       if (player && player.top < 0) playerWrapRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  }
-
-  /** Load an annotation into the form for editing (and cue the player to it). */
-  function loadAnnotation(a: AnnotationItem, loop: number | null = null) {
-    setEditingId(a.id);
-    setMoveName(a.move.name);
-    setVariantId(a.variantId != null ? String(a.variantId) : "");
-    setHandholdId(a.handholdId != null ? String(a.handholdId) : "");
-    setNote(a.note ?? "");
-    loadClip(a, loop);
   }
 
   // start/end inputs and the loop buttons are shared between the logged-in
@@ -227,9 +222,12 @@ export function DanceAnnotator({
           activeIds={activeIds}
           onSelect={(id) => {
             const a = annotations.find((x) => x.id === id);
-            if (a) (currentUserId ? loadAnnotation : loadClip)(a);
+            if (a) loadClip(a);
           }}
-          onSeek={yt.jumpTo}
+          onSeek={(seconds) => {
+            yt.setLoopRate(null);
+            yt.jumpTo(seconds);
+          }}
         />
 
         <div className="mt-4 rounded-lg border border-line bg-panel">
@@ -439,12 +437,12 @@ export function DanceAnnotator({
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <button
                     type="button"
-                    onClick={() => (currentUserId ? loadAnnotation(a) : loadClip(a))}
+                    onClick={() => loadClip(a)}
                     className="cursor-pointer font-mono text-sm font-semibold text-denim hover:underline"
                     title={
                       currentUserId
-                        ? "Load this clip into the form"
-                        : "Load this clip into the loop controls"
+                        ? "Loop this clip at 1× and load it into the form"
+                        : "Loop this clip at 1×"
                     }
                   >
                     {formatTimestamp(a.startSec)}
