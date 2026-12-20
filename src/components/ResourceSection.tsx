@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
-import { JoinPrompt } from "./JoinPrompt";
 import { addResource, deleteResource, type ResourceFormState } from "@/lib/actions/resources";
 import { CountChip, FieldHint, FormError, Input, Label, PrimaryButton, SecondaryButton } from "./ui";
 
@@ -83,9 +82,7 @@ export function ResourceSection({
         </ul>
       ) : null}
 
-      {currentUserId == null ? (
-        <JoinPrompt>to cite a tutorial.</JoinPrompt>
-      ) : !open ? (
+      {currentUserId == null ? null : !open ? (
         <SecondaryButton type="button" onClick={() => setOpen(true)}>
           + Cite an instructional video
         </SecondaryButton>

@@ -19,11 +19,13 @@ export function CommentSection({
   moveId,
   comments,
   currentUserId,
+  canDelete,
   currentUserIsAdmin = false,
 }: {
   moveId: number;
   comments: CommentItem[];
   currentUserId: number | null;
+  canDelete: boolean;
   currentUserIsAdmin?: boolean;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -49,7 +51,7 @@ export function CommentSection({
               <div className="flex items-baseline gap-2 text-sm font-display">
                 <Link href={`/users/${c.username}`} className="font-bold text-ink hover:underline">{c.username}</Link>
                 <span className="text-muted text-xs">{c.timeAgoLabel}</span>
-                {currentUserId === c.userId || currentUserIsAdmin ? (
+                {canDelete && (currentUserId === c.userId || currentUserIsAdmin) ? (
                   <form action={deleteComment} className="ml-auto">
                     <input type="hidden" name="commentId" value={c.id} />
                     <button

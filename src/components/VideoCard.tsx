@@ -27,6 +27,7 @@ export function VideoCard({
   currentUserId,
   currentUserIsAdmin = false,
   showMove,
+  linkVideoTitle = false,
 }: {
   video: VideoWithLabels & { moveName?: string; moveSlug?: string };
   /** further timings of the same move in the same dance video */
@@ -34,6 +35,7 @@ export function VideoCard({
   currentUserId: number | null;
   currentUserIsAdmin?: boolean;
   showMove?: boolean;
+  linkVideoTitle?: boolean;
 }) {
   return (
     <div className="bg-panel border border-line rounded-lg overflow-hidden">
@@ -163,20 +165,32 @@ export function VideoCard({
             </div>
           ) : null}
           {video.note ? <p className="text-ink-soft">{video.note}</p> : null}
-          {video.title ? (
+          {linkVideoTitle ? (
+            <a
+              href={youtubeWatchUrl(video.youtubeId, video.startSec)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block truncate text-xs text-muted hover:text-denim hover:underline"
+              title={video.title ?? undefined}
+            >
+              {video.title?.trim() || "Video source"}
+            </a>
+          ) : video.title ? (
             <p className="text-xs text-muted truncate" title={video.title}>
               {video.title}
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-muted">
-            <a
-              href={youtubeWatchUrl(video.youtubeId, video.startSec)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-denim underline"
-            >
-              Watch on YouTube
-            </a>
+            {!linkVideoTitle && (
+              <a
+                href={youtubeWatchUrl(video.youtubeId, video.startSec)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-denim underline"
+              >
+                Watch on YouTube
+              </a>
+            )}
             <span>
               added by{" "}
               <Link href={`/users/${video.addedByName}`} className="hover:text-denim hover:underline">
