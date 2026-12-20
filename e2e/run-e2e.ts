@@ -84,7 +84,7 @@ async function main() {
   // --- public browsing ---
   log("home page renders with seed stats");
   await page.goto(BASE);
-  await expectText(page, "The moves of West Coast Swing");
+  await expectText(page, "Learn West Coast Swing");
   await expectText(page, "Descriptive, not prescriptive");
   await shot(page, "01-home");
 
@@ -426,7 +426,7 @@ async function main() {
 
   log("home shows the mapped dance's card");
   await page.goto(BASE);
-  await expectText(page, "Most mapped dances");
+  await expectText(page, "Featured dances");
   await expectText(page, `Lead ${run} & Follow ${run}`);
 
   log("dances list shows the mapped dance");

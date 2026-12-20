@@ -4,7 +4,6 @@ import { isAdmin } from "@/lib/admin";
 import { logout } from "@/lib/actions/auth";
 import { MobileNav } from "./MobileNav";
 import { SearchBar } from "./SearchBar";
-import { TaglineBanner } from "./TaglineBanner";
 import { VerifyEmailBanner } from "./VerifyEmailBanner";
 
 const NAV = [
@@ -89,7 +88,6 @@ export async function SiteHeader() {
         </div>
       </div>
       {user && user.emailVerifiedAt == null ? <VerifyEmailBanner /> : null}
-      <TaglineBanner />
     </header>
   );
 }

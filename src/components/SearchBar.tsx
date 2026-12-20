@@ -1,4 +1,9 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
 export function SearchBar() {
+  if (usePathname() === "/") return null;
   return (
     <form action="/search" className="hidden md:block">
       <input

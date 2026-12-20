@@ -62,9 +62,14 @@ export function useYouTubeLoop({
     };
   }, [videoId]);
 
+  useEffect(() => () => {
+    playerRef.current?.destroy();
+    playerRef.current = null;
+  }, []);
+
   // while looping, snap back to the clip start whenever playback leaves the segment
   useEffect(() => {
-    if (loopRate == null || loopStartSec == null || loopEndSec == null) return;
+    if (!playerReady || loopRate == null || loopStartSec == null || loopEndSec == null) return;
     const player = playerRef.current;
     if (!player) return;
     player.setPlaybackRate(loopRate);
@@ -84,7 +89,7 @@ export function useYouTubeLoop({
         /* player already destroyed */
       }
     };
-  }, [loopRate, loopStartSec, loopEndSec]);
+  }, [playerReady, loopRate, loopStartSec, loopEndSec]);
 
   function captureTime(setter: (v: string) => void) {
     const t = playerRef.current?.getCurrentTime();
