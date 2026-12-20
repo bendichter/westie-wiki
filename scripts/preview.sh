@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+: "${FLY_API_TOKEN:?Set the FLY_PREVIEW_TOKEN secret}"
+: "${FLY_ORG:?Set the FLY_PREVIEW_ORG variable}"
+[[ "$PR" =~ ^[1-9][0-9]*$ ]]
+repo="repos/$GITHUB_REPOSITORY"
+app="westie-wiki-pr-$PR"
+url="https://$app.fly.dev"
+
+# Reconcile current state even if an older event was queued or rerun.
+pr=$(gh api "$repo/pulls/$PR")
+if [[ $(jq -r '.head.repo.full_name' <<< "$pr") != "$GITHUB_REPOSITORY" ]]; then
+  echo "Skipping external PR."
+  exit 0
+fi
+sha=$(jq -er '.head.sha' <<< "$pr")
+state=$(jq -er '.state' <<< "$pr")
+apps=$(flyctl apps list --org "$FLY_ORG" --quiet | awk '{print $1}')
+if [[ "$state" == closed ]]; then
+  if grep -Fxq "$app" <<< "$apps"; then
+    flyctl apps destroy "$app" --yes
+  fi
+  body="Preview removed when this pull request closed."
+else
+  source_dir=$(mktemp -d)
+  trap 'rm -rf "$source_dir"' EXIT
+  gh api "$repo/tarball/$sha" | tar -xz --strip-components=1 -C "$source_dir"
+  # Replace the PR config, including any symlink, with the trusted preview config.
+  rm -f "$source_dir/fly.toml"
+  cp fly.preview.toml "$source_dir/fly.toml"
+  if ! grep -Fxq "$app" <<< "$apps"; then
+    flyctl apps create "$app" --org "$FLY_ORG" --yes
+  fi
+  (cd "$source_dir" && flyctl deploy --app "$app" --remote-only --ha=false --yes)
+  curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 5 \
+    --max-time 20 --output /dev/null "$url/"
+  body="[Open live preview]($url) · \`${sha:0:7}\`"$'\n\n'"Public demo with disposable starter data. Use test credentials only."
+  echo "$body" >> "$GITHUB_STEP_SUMMARY"
+fi
+
+marker='<!-- westie-wiki-preview -->'
+comment=$(gh api --paginate "$repo/issues/$PR/comments" \
+  --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- westie-wiki-preview -->"))) | .id')
+if [[ -n "$comment" ]]; then
+  gh api --silent -X PATCH "$repo/issues/comments/$comment" -f body="$marker"$'\n'"$body"
+elif [[ "$state" == open ]]; then
+  gh api --silent -X POST "$repo/issues/$PR/comments" -f body="$marker"$'\n'"$body"
+fi
