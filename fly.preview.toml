@@ -2,8 +2,8 @@
 primary_region = "sjc"
 
 [env]
-  DATABASE_PATH = "/tmp/westie-preview.db"
-  SEED = "1"
+  DATABASE_PATH = "/app/preview.db"
+  SEED = "0"
 
 [http_service]
   internal_port = 3000
