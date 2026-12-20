@@ -113,15 +113,17 @@ export default async function MovePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; edit?: string }>;
 }) {
   const { slug } = await params;
-  const { page: pageParam } = await searchParams;
+  const { page: pageParam, edit } = await searchParams;
   const move = getMoveBySlug(slug);
   if (!move) notFound();
 
   const user = await getCurrentUser();
-  const userIsAdmin = isAdmin(user);
+  const editor = edit === "1" ? user : null;
+  const editing = !!editor;
+  const editorIsAdmin = isAdmin(editor);
   const aliases = getAliases(move.id);
   const tags = getMoveTags(move.id);
   const related = getRelatedMoves(move.id);
@@ -131,6 +133,9 @@ export default async function MovePage({
   const videoGroups = groupClipsByDance(videos);
   const videoTotalPages = Math.max(1, Math.ceil(videoGroups.length / VIDEOS_PER_PAGE));
   const videoPage = clampPage(pageParam, videoTotalPages);
+  const movePath = `/moves/${move.slug}`;
+  const viewUrl = videoPage > 1 ? `${movePath}?page=${videoPage}` : movePath;
+  const editUrl = `${viewUrl}${videoPage > 1 ? "&" : "?"}edit=1`;
   const pagedVideoGroups = videoGroups.slice(
     (videoPage - 1) * VIDEOS_PER_PAGE,
     videoPage * VIDEOS_PER_PAGE
@@ -157,25 +162,29 @@ export default async function MovePage({
     : false;
 
   // for datalists in forms
-  const allMoveNames = db
-    .select({ name: moves.name })
-    .from(moves)
-    .where(eq(moves.deleted, 0))
-    .orderBy(asc(moves.name))
-    .all()
-    .map((r) => r.name)
-    .filter((n) => n !== move.name);
+  const allMoveNames = editing
+    ? db
+        .select({ name: moves.name })
+        .from(moves)
+        .where(eq(moves.deleted, 0))
+        .orderBy(asc(moves.name))
+        .all()
+        .map((r) => r.name)
+        .filter((n) => n !== move.name)
+    : [];
   // relation ids for the remove buttons (only outgoing relations are removable here)
-  const relationRows = db
-    .select()
-    .from(moveRelations)
-    .where(eq(moveRelations.fromMoveId, move.id))
-    .all();
+  const relationRows = editing
+    ? db
+        .select()
+        .from(moveRelations)
+        .where(eq(moveRelations.fromMoveId, move.id))
+        .all()
+    : [];
   const relationIds = new Map(relationRows.map((r) => [`${r.toMoveId}:${r.kind}`, r.id]));
 
   // the pattern card panel renders only when it has content (or edit affordances)
   const hasPatternCard =
-    !!user ||
+    editing ||
     defaultHandhold != null ||
     variants.length > 0 ||
     [related.prerequisites, related.variationOf, related.variations, related.related, related.unlocks].some(
@@ -231,10 +240,19 @@ export default async function MovePage({
             </div>
           ) : null}
         </div>
-        <div className="ml-auto flex gap-2 shrink-0">
-          <ButtonLink href={`/moves/${move.slug}/edit`} variant="secondary">
-            Edit
-          </ButtonLink>
+        <div className="ml-auto flex flex-wrap gap-2">
+          {editing ? (
+            <>
+              <ButtonLink href={viewUrl}>Done editing</ButtonLink>
+              <ButtonLink href={`${movePath}/edit`} variant="secondary">
+                Edit title and description
+              </ButtonLink>
+            </>
+          ) : (
+            <ButtonLink href={user ? editUrl : `/login?next=${encodeURIComponent(editUrl)}`} variant="secondary">
+              Edit this page
+            </ButtonLink>
+          )}
           <ButtonLink href={`/moves/${move.slug}/history`} variant="secondary">
             History
           </ButtonLink>
@@ -280,23 +298,16 @@ export default async function MovePage({
           ) : null}
 
           <section className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
-            {move.description.trim() && <h2 className="text-xl font-bold mb-3">How to recognize it</h2>}
             {move.description.trim() ? (
               <MoveMarkdown selfSlug={move.slug}>{move.description}</MoveMarkdown>
             ) : (
-              <EmptyState title="No description yet">
-                Know this move?{" "}
-                <Link href={`/moves/${move.slug}/edit`} className="text-denim underline">
-                  Write the first description
-                </Link>
-                .
-              </EmptyState>
+              <EmptyState title="No description yet" />
             )}
           </section>
 
           {/* pattern card */}
           {hasPatternCard ? (
-            <section className="rounded-lg border border-line bg-panel p-5 lg:col-start-2 lg:self-start">
+            <section key={editing ? "edit" : "view"} className="rounded-lg border border-line bg-panel p-5 lg:col-start-2 lg:self-start">
               <h2 className="mb-3 text-lg font-bold">Pattern guide</h2>
               {related.unlocks.length > 0 && <div className="mb-4 flex items-center flex-wrap gap-2 font-display text-sm">
                 <strong className="bg-amber-soft rounded-md px-2 py-1">{move.name}</strong>
@@ -309,13 +320,13 @@ export default async function MovePage({
                 <RelationGroup
                   title="Learn first"
                   items={related.prerequisites}
-                  currentUserCanEdit={!!user}
+                  currentUserCanEdit={editing}
                   relationIds={relationIds}
                 />
                 <RelationGroup
                   title="Variation of"
                   items={related.variationOf}
-                  currentUserCanEdit={!!user}
+                  currentUserCanEdit={editing}
                   relationIds={relationIds}
                 />
                 <RelationGroup
@@ -323,17 +334,17 @@ export default async function MovePage({
                   items={related.variations}
                   currentUserCanEdit={false}
                 />
-                <RelationGroup title="Related" items={related.related} currentUserCanEdit={!!user} relationIds={relationIds} />
+                <RelationGroup title="Related" items={related.related} currentUserCanEdit={editing} relationIds={relationIds} />
 
                 <DefaultHandholdPicker
                   moveId={move.id}
                   current={defaultHandhold}
                   handholds={allHandholds}
-                  canEdit={!!user}
+                  canEdit={editing}
                 />
-                <VariantManager moveId={move.id} variants={variants} canEdit={!!user} />
+                <VariantManager moveId={move.id} variants={variants} canEdit={editing} />
               </dl>
-              {user ? (
+              {editing ? (
                 <div className="mt-5 border-t border-line pt-4">
                   <RelationEditor moveId={move.id} moveNames={allMoveNames} />
                 </div>
@@ -351,11 +362,15 @@ export default async function MovePage({
             </div>
             {videos.length === 0 ? (
               <EmptyState title="No videos yet">
-                Seen this move in a dance on YouTube?{" "}
-                <Link href="/dances/new" className="text-denim underline">
-                  Register the dance
-                </Link>{" "}
-                and mark the move there.
+                {editing && (
+                  <>
+                    Seen this move in a dance on YouTube?{" "}
+                    <Link href="/dances/new" className="text-denim underline">
+                      Register the dance
+                    </Link>{" "}
+                    and mark the move there.
+                  </>
+                )}
               </EmptyState>
             ) : (
               <>
@@ -365,8 +380,8 @@ export default async function MovePage({
                       key={group.primary.id}
                       video={group.primary}
                       extraClips={group.extras}
-                      currentUserId={user?.id ?? null}
-                      currentUserIsAdmin={userIsAdmin}
+                      currentUserId={editor?.id ?? null}
+                      currentUserIsAdmin={editorIsAdmin}
                     />
                   ))}
                 </div>
@@ -374,7 +389,7 @@ export default async function MovePage({
                   page={videoPage}
                   totalPages={videoTotalPages}
                   basePath={`/moves/${move.slug}`}
-                  params={{}}
+                  params={{ edit: editing ? "1" : undefined }}
                   preserveScroll
                 />
               </>
@@ -384,15 +399,21 @@ export default async function MovePage({
           <ResourceSection
             moveId={move.id}
             resources={resources}
-            currentUserId={user?.id ?? null}
-            currentUserIsAdmin={userIsAdmin}
+            currentUserId={editor?.id ?? null}
+            currentUserIsAdmin={editorIsAdmin}
           />
 
-          <CommentSection moveId={move.id} comments={comments} currentUserId={user?.id ?? null} currentUserIsAdmin={userIsAdmin} />
+          <CommentSection
+            moveId={move.id}
+            comments={comments}
+            currentUserId={user?.id ?? null}
+            canDelete={editing}
+            currentUserIsAdmin={editorIsAdmin}
+          />
 
         <SponsorSlot limit={1} />
 
-        {userIsAdmin ? (
+        {editorIsAdmin ? (
           <form action={adminDeleteMove}>
             <input type="hidden" name="moveId" value={move.id} />
             <button

@@ -178,6 +178,13 @@ async function main() {
   const moveUrl = page.url();
   await shot(page, "05-move-created");
 
+  const editPage = page.getByRole("link", { name: "Edit this page", exact: true });
+  const doneEditing = page.getByRole("link", { name: "Done editing" });
+  if (await page.getByRole("heading", { name: "How to recognize it" }).count() ||
+      await page.getByRole("button", { name: /Add a variant|Cite an instructional video|Link a related move/ }).count()) {
+    throw new Error("Reading a move should show the description without editing tools or a redundant heading");
+  }
+  await editPage.click();
   log("add an official variant to the move");
   await page.getByRole("button", { name: "+ Add a variant" }).click();
   await page.getByLabel("Variant name").fill("With hand-change exit");
@@ -195,7 +202,7 @@ async function main() {
 
   // --- edit move + revision history ---
   log("edit the move");
-  await page.goto(`${moveUrl}/edit`);
+  await page.getByRole("link", { name: "Edit title and description" }).click();
   await page.getByLabel("Description").fill("A test pattern, now improved.\n\n## Counts\n\n- 1-2 walk walk\n- 3&4 triple\n- 5&6 anchor");
   await page.getByLabel("Edit summary").fill("Added the anchor");
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -223,12 +230,20 @@ async function main() {
 
   log("cite an instructional video from another platform");
   await page.goto(moveUrl);
+  await editPage.click();
   await page.getByRole("button", { name: "+ Cite an instructional video" }).click();
   await page.getByLabel("Link").fill("https://www.instagram.com/p/example-tutorial/");
   await page.getByLabel("Title", { exact: true }).fill("Handhold breakdown reel");
   await page.getByRole("button", { name: "Add citation" }).click();
   await expectText(page, "Handhold breakdown reel");
   await expectText(page, "Instagram");
+
+  await doneEditing.click();
+  await editPage.waitFor();
+  await expectText(page, "Handhold breakdown reel");
+  if (await page.getByRole("button", { name: /Remove resource|Add a variant/ }).count()) {
+    throw new Error("Editing tools still visible after leaving edit mode");
+  }
 
   log("search finds move by alias");
   await page.goto(`${BASE}/search?q=Secret Handshake`);
@@ -244,6 +259,7 @@ async function main() {
   // --- relations ---
   log("link a related move");
   await page.goto(moveUrl);
+  await editPage.click();
   await page.getByRole("button", { name: "+ Link a related move" }).click();
   await page.getByLabel("Relationship type").selectOption("prerequisite");
   await page.getByLabel("Related move name").fill("Whip");
@@ -256,6 +272,7 @@ async function main() {
   await page.getByLabel("Comment").fill("Great test move, would dance again.");
   await page.getByRole("button", { name: "Post comment" }).click();
   await expectText(page, "would dance again");
+  await editPage.click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.waitForTimeout(1200);
   const commentGone = await page.getByText("would dance again").count();
@@ -428,6 +445,14 @@ async function main() {
   await page.goto(`${BASE}/moves/sugar-push`);
   await expectText(page, "0:15 — 0:20");
   await expectText(page, "Dance Song");
+
+  const removeClip = page.locator("#examples").getByRole("button", { name: "Remove", exact: true });
+  if (await removeClip.count()) throw new Error("Remove visible in read mode");
+  await editPage.click();
+  await removeClip.first().waitFor();
+  await doneEditing.click();
+  await editPage.waitFor();
+  if (await removeClip.count()) throw new Error("Remove still visible after Done editing");
 
   log("clicking the clip thumbnail opens the mapped dance with the clip looping");
   await page.getByRole("link", { name: /mapped dance/i }).first().click();
