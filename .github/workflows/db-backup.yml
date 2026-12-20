@@ -13,12 +13,18 @@ on:
     - cron: "17 9 * * *" # daily, 09:17 UTC
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   backup:
     name: Snapshot production database
     runs-on: ubuntu-latest
     steps:
-      - uses: superfly/flyctl-actions/setup-flyctl@master
+      # Use the last verified SSH/SFTP client. Test changes with workflow_dispatch
+      # before upgrading, as the newer WireGuard gateway rejects this token.
+      - uses: superfly/flyctl-actions/setup-flyctl@98172f70657cb3e15db199af139be99bd3e61200
+        with:
+          version: "0.5.23"
 
       - name: Wake the machine
         run: curl -sf -o /dev/null --retry 3 --retry-delay 5 https://westie.wiki/ && sleep 5
@@ -55,5 +61,6 @@ jobs:
         with:
           name: westie-wiki-db-${{ github.run_id }}
           path: backup.db.gz.age
+          if-no-files-found: error
           retention-days: 30
           compression-level: 0
