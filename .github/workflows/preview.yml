@@ -1,9 +1,7 @@
 name: PR preview
 
 on:
-  # Use the default branch workflow even for stacked PRs. Never run PR
-  # scripts on this runner. Only the remote preview builder builds the PR.
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
     inputs:
@@ -28,6 +26,9 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      PR: ${{ github.event.number || inputs.pr }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -36,9 +37,11 @@ jobs:
       - uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
         with:
           version: 0.4.69
+      - name: Export public wiki content on production
+        run: bash scripts/preview-data.sh
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       - run: bash scripts/preview.sh
         env:
-          PR: ${{ github.event.number || inputs.pr }}
-          GH_TOKEN: ${{ github.token }}
           FLY_ORG: ${{ vars.FLY_PREVIEW_ORG }}
           FLY_API_TOKEN: ${{ secrets.FLY_PREVIEW_TOKEN }}

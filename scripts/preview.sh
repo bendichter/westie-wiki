@@ -28,13 +28,20 @@ else
   # Replace the PR config, including any symlink, with the trusted preview config.
   rm -f "$source_dir/fly.toml"
   cp fly.preview.toml "$source_dir/fly.toml"
+  # Include the snapshot in the final image even for branches predating previews.
+  # Each new machine starts with its own writable copy and runs normal migrations.
+  test -s "$RUNNER_TEMP/preview.db"
+  rm -f "$source_dir/preview.db"
+  cp "$RUNNER_TEMP/preview.db" "$source_dir/preview.db"
+  [[ -f "$source_dir/Dockerfile" && ! -L "$source_dir/Dockerfile" ]]
+  printf '\nCOPY preview.db /app/preview.db\n' >> "$source_dir/Dockerfile"
   if ! grep -Fxq "$app" <<< "$apps"; then
     flyctl apps create "$app" --org "$FLY_ORG" --yes
   fi
   (cd "$source_dir" && flyctl deploy --app "$app" --remote-only --ha=false --yes)
   curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 5 \
     --max-time 20 --output /dev/null "$url/"
-  body="[Open live preview]($url) · \`${sha:0:7}\`"$'\n\n'"Public demo with disposable starter data. Use test credentials only."
+  body="[Open live preview]($url) · \`${sha:0:7}\`"$'\n\n'"Snapshot of public wiki content. Edits are temporary. Use test credentials only."
   echo "$body" >> "$GITHUB_STEP_SUMMARY"
 fi
 

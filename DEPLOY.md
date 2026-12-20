@@ -50,8 +50,7 @@ manual `fly deploy --ha=false`, the machine count is already 1 and later deploys
 
 ### Pull request previews
 
-After the preview workflow lands on main, pushes to same-repository PRs (including
-stacked PRs) update a public `https://westie-wiki-pr-<number>.fly.dev` app. The bot
+Same-repository PRs that include the workflow in their merge commit update a public `https://westie-wiki-pr-<number>.fly.dev` app. The bot
 posts one link after the homepage responds. Closing or merging destroys the app.
 Forks are skipped. Only grant repository write access to trusted contributors.
 
@@ -76,10 +75,20 @@ PR preview → Run workflow on main, or run:
 gh workflow run preview.yml --ref main -f pr=1
 ```
 
-Each preview uses one auto-stopping machine with a seeded SQLite file on its
-ephemeral filesystem. Edits can disappear on restart or deploy. Use only test data
-and throwaway credentials. No production volume, email credentials, admin list or
-backups are attached. Fly builds and machines can incur charges. If cleanup fails,
+Each deployment refreshes the preview from the public content of westie.wiki.
+Rerun the workflow to refresh without a code change. For stacked branches that
+predate the workflow, dispatch manually on updates and after closing the PR.
+
+Deploy main to production first. The export step uses the existing production
+`FLY_API_TOKEN` to run `src/db/export-preview.ts` on the single production machine.
+It reads SQLite in a read-only transaction and builds a fresh database with selected
+public content, including dance annotations. A disabled placeholder account replaces
+authors. Accounts, comments, revision history, reports, analytics, private activity,
+and credentials stay out of the preview. Export failures stop deployment.
+
+Only the filtered snapshot enters the preview image. One auto-stopping machine
+runs the PR migrations on its own writable copy. Edits can disappear on restart or
+deploy. Use throwaway credentials. No production volume or secrets are attached. Fly builds and machines can incur charges. If cleanup fails,
 rerun the workflow for that PR before removing the token or disabling previews.
 
 ### Password-reset email (Resend)
