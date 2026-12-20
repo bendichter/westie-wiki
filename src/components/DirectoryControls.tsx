@@ -95,20 +95,22 @@ export function SortMoves({ sort }: { sort?: string }) {
 }
 
 export function Preview({
-  clip,
-  name,
+  youtubeId,
+  href,
+  label,
   poster,
 }: {
-  clip: { id: number; danceSlug: string; youtubeId: string; startSec: number; endSec: number | null };
-  name: string;
+  youtubeId: string;
+  href: string;
+  label: string;
   poster?: string;
 }) {
   const [failed, setFailed] = useState(false);
-  const fallback = youtubeThumbnailUrl(clip.youtubeId);
+  const fallback = youtubeThumbnailUrl(youtubeId);
   return (
     <Link
-      href={`/dances/${clip.danceSlug}?clip=${clip.id}`}
-      aria-label={`Watch ${name} in the mapped dance`}
+      href={href}
+      aria-label={label}
       className="group absolute inset-0 cursor-pointer overflow-hidden rounded-lg bg-ink"
     >
       {!failed && (

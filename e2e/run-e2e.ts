@@ -395,13 +395,11 @@ async function main() {
   await page.getByRole("button", { name: "◼ stop loop" }).waitFor({ timeout: 15000 });
   await page.getByRole("button", { name: "Cancel" }).click();
 
-  log("the moves grid opens a specific annotation instead of starting an inline player");
+  log("the Moves thumbnail opens the move article with its examples");
   await page.goto(`${BASE}/moves?q=Sugar+Push`);
-  const thumb = page.getByRole("link", { name: "Watch Sugar Push in the mapped dance", exact: true });
-  const destination = await thumb.getAttribute("href");
-  if (!destination?.match(/^\/dances\/[^?]+\?clip=\d+$/)) throw new Error("Missing dance annotation link");
-  await thumb.click();
-  await page.waitForURL(new URL(destination, BASE).href);
+  await page.getByRole("link", { name: "View Sugar Push and examples", exact: true }).click();
+  await page.waitForURL(`${BASE}/moves/sugar-push`);
+  await page.locator("#examples").getByText("0:15 — 0:20", { exact: false }).first().waitFor();
 
   log("dancer page groups clips by move under the Moves tab");
   await page.goto(`${BASE}/dancers/lead-${run}?tab=moves`);
