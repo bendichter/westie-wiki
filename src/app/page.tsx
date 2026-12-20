@@ -55,6 +55,7 @@ export default function HomePage() {
     })
     .from(moves)
     .innerJoin(videos, eq(videos.moveId, moves.id))
+    .innerJoin(dances, eq(videos.danceId, dances.id))
     .where(eq(moves.deleted, 0))
     .groupBy(moves.id)
     .orderBy(desc(count(videos.id)), asc(moves.name))

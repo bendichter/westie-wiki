@@ -29,7 +29,7 @@ export async function MoveGrid({ rows, home = false }: { rows: GridMove[]; home?
           endSec: videos.endSec,
         })
         .from(videos)
-        .leftJoin(dances, eq(videos.danceId, dances.id))
+        .innerJoin(dances, eq(videos.danceId, dances.id))
         .where(inArray(videos.moveId, moveIds))
         .orderBy(asc(videos.id))
         .all()
