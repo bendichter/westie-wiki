@@ -134,10 +134,10 @@ export default async function DancePage({
           › {heading}
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold sm:text-4xl">
+          <h1 className="text-2xl font-bold sm:text-4xl text-balance">
             {danceDancerList.length > 0
               ? danceDancerList.map((d, i) => (
-                  <span key={d.id}>
+                  <span key={d.id} className="inline-block">
                     <Link href={`/dancers/${d.slug}`} className="hover:underline">
                       {d.name}
                     </Link>

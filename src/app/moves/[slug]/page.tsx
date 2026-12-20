@@ -6,6 +6,8 @@ import { db } from "@/db";
 import { favorites, moveRelations, moves } from "@/db/schema";
 import { CommentSection } from "@/components/CommentSection";
 import { JsonLd } from "@/components/JsonLd";
+import { countCues } from "@/lib/count-cues";
+import { MovePractice } from "@/components/MovePractice";
 import { LiteYouTube } from "@/components/LiteYouTube";
 import { DefaultHandholdPicker } from "@/components/DefaultHandholdPicker";
 import { MoveMarkdown } from "@/components/MoveMarkdown";
@@ -137,7 +139,17 @@ export default async function MovePage({
   );
   // one example beside the description: a timed clip shows the move itself,
   // where an untimed video is usually a whole tutorial
-  const leadClip = videos.find((v) => v.endSec != null) ?? videos[0] ?? null;
+  const leadClip = videos.find(v => v.danceSlug && v.endSec != null) ?? videos.find(v => v.danceSlug) ?? null;
+  const example = leadClip && (
+    <LiteYouTube
+      youtubeId={leadClip.youtubeId}
+      title={leadClip.title ?? "Video example"}
+      portrait={leadClip.portrait}
+      href={`/dances/${leadClip.danceSlug}?clip=${leadClip.id}`}
+    />
+  );
+  const countTags = tags.filter(t => ["6-count","8-count"].includes(t.slug));
+  const counts = countTags.length === 1 ? Number(countTags[0].slug[0]) : 0;
   const comments = getMoveComments(move.id).map((c) => ({
     ...c,
     timeAgoLabel: timeAgo(c.createdAt),
@@ -210,11 +222,11 @@ export default async function MovePage({
                 type="submit"
                 title={isFavorite ? "Remove from favorites" : "Add to favorites"}
                 aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
-                className={`text-2xl leading-none cursor-pointer transition-colors ${
-                  isFavorite ? "text-amber" : "text-line hover:text-amber"
+                className={`font-display text-sm font-semibold px-3 py-2 border border-line rounded-md cursor-pointer transition-colors ${
+                  isFavorite ? "bg-amber-soft text-ink" : "bg-panel text-denim hover:underline"
                 }`}
               >
-                ★
+                {isFavorite ? "★ Saved" : "☆ Save to practice"}
               </button>
             </form>
           </div>
@@ -247,17 +259,16 @@ export default async function MovePage({
         {/* the description reads at prose width; on wide screens an example
             clip and the pattern card sit beside it, and on phones the clip
             leads and the card follows the description */}
-        <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:grid-rows-[auto_1fr]">
+        <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
           {leadClip ? (
             <figure className="lg:col-start-2 lg:row-start-1">
-              <LiteYouTube
-                youtubeId={leadClip.youtubeId}
-                startSec={leadClip.startSec}
-                endSec={leadClip.endSec}
-                title={leadClip.title ?? "Video example"}
-                portrait={leadClip.portrait}
-                href={leadClip.danceSlug ? `/dances/${leadClip.danceSlug}?clip=${leadClip.id}` : undefined}
-              />
+              {leadClip.endSec != null && leadClip.endSec > leadClip.startSec ? (
+                <MovePractice key={leadClip.id} youtubeId={leadClip.youtubeId}
+                  start={leadClip.startSec} end={leadClip.endSec} counts={counts}
+                  cues={countCues(move.description)}>
+                  {example}
+                </MovePractice>
+              ) : example}
               <figcaption className="mt-2 font-display text-sm text-muted">
                 {leadClip.dancers.length > 0 ? (
                   <span className="text-ink-soft">{leadClip.dancers.map((d) => d.name).join(" & ")}</span>
@@ -282,6 +293,7 @@ export default async function MovePage({
           ) : null}
 
           <section className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
+            {move.description.trim() && <h2 className="text-xl font-bold mb-3">How to recognize it</h2>}
             {move.description.trim() ? (
               <MoveMarkdown selfSlug={move.slug}>{move.description}</MoveMarkdown>
             ) : (
@@ -298,6 +310,14 @@ export default async function MovePage({
           {/* pattern card */}
           {hasPatternCard ? (
             <section className="rounded-lg border border-line bg-panel p-5 lg:col-start-2 lg:self-start">
+              <h2 className="mb-3 text-lg font-bold">Pattern guide</h2>
+              {related.unlocks.length > 0 && <div className="mb-4 flex items-center flex-wrap gap-2 font-display text-sm">
+                <strong className="bg-amber-soft rounded-md px-2 py-1">{move.name}</strong>
+                <span>Leads into →</span>
+                <div className="flex flex-col border-l border-line pl-3">
+                  {related.unlocks.map(next=><Link key={next.slug} href={`/moves/${next.slug}`} className="text-denim hover:underline">{next.name}</Link>)}
+                </div>
+              </div>}
               <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
                 <RelationGroup
                   title="Learn first"
@@ -317,7 +337,7 @@ export default async function MovePage({
                   currentUserCanEdit={false}
                 />
                 <RelationGroup title="Related" items={related.related} currentUserCanEdit={!!user} relationIds={relationIds} />
-                <RelationGroup title="Leads into" items={related.unlocks} currentUserCanEdit={false} />
+
                 <DefaultHandholdPicker
                   moveId={move.id}
                   current={defaultHandhold}

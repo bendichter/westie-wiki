@@ -84,7 +84,7 @@ async function main() {
   // --- public browsing ---
   log("home page renders with seed stats");
   await page.goto(BASE);
-  await expectText(page, "The moves of West Coast Swing");
+  await expectText(page, "Learn West Coast Swing");
   await expectText(page, "Descriptive, not prescriptive");
   await shot(page, "01-home");
 
@@ -309,29 +309,6 @@ async function main() {
   await page.locator("aside").getByText("Two-hand").waitFor({ state: "visible", timeout: 15000 });
   await shot(page, "16-dance-annotated");
 
-  log("hovering the coverage bar identifies moves without selecting them");
-  const timelinePage = await browser.newPage();
-  // Supply a known duration without depending on the external video being playable.
-  await timelinePage.route("https://www.youtube.com/iframe_api", (route) =>
-    route.fulfill({ contentType: "application/javascript", body: `
-      window.YT = { Player: class {
-        constructor(el, options) { options.events.onReady(); }
-        getDuration() { return 120; }
-        getCurrentTime() { return 0; }
-        destroy() {}
-      }};
-      window.onYouTubeIframeAPIReady();
-    ` })
-  );
-  await timelinePage.goto(danceUrl);
-  for (const label of ["0:15 Sugar Push", "0:22 Whip"]) {
-    await timelinePage.locator(`button[aria-label="${label}"]`).hover();
-    await timelinePage.locator('[role="tooltip"]').filter({ hasText: label.slice(5) }).waitFor();
-  }
-  await timelinePage.mouse.move(0, 0);
-  await timelinePage.locator('[role="tooltip"]').waitFor({ state: "hidden" });
-  await timelinePage.close();
-
   log("clicking a timeline segment loads it into the form for editing");
   await page.getByRole("button", { name: "0:15–0:19" }).click();
   await expectText(page, "Edit this move");
@@ -359,6 +336,7 @@ async function main() {
 
   log("a viewer can click a bar segment to loop at normal speed and seek away to stop");
   const viewer = await browser.newPage();
+  viewer.setDefaultTimeout(15000);
   await viewer.route("https://www.youtube.com/iframe_api", (route) =>
     route.fulfill({ contentType: "application/javascript", body: `
       window.YT = { Player: class {
@@ -374,15 +352,25 @@ async function main() {
     ` })
   );
   await viewer.goto(danceUrl);
+  log("hovering the coverage bar identifies moves without selecting them");
+  for (const label of ["0:15 Sugar Push", "0:22 Whip"]) {
+    await viewer.locator(`button[aria-label="${label}"]`).hover();
+    await viewer.locator('[role="tooltip"]').filter({ hasText: label.slice(5) }).waitFor();
+  }
+  await viewer.mouse.move(0, 0);
+  await viewer.locator('[role="tooltip"]').waitFor({ state: "hidden" });
   const bar = viewer.locator('div[aria-hidden="true"]').filter({ has: viewer.locator("button[tabindex='-1']") }).last();
+  const practice = viewer.getByRole("region", { name: "Practice controls" });
+  await practice.getByRole("button", { name: "0.5×", exact: true }).click();
   await bar.locator("button").first().click();
-  await viewer.getByRole("button", { name: "◼ stop loop", exact: true }).waitFor();
+  await practice.getByRole("button", { name: "1×", exact: true, pressed: true }).waitFor();
+  await practice.getByRole("button", { name: "Stop loop", exact: true }).waitFor();
   await viewer.locator('body[data-rate="1"][data-seek="15"]').waitFor();
   // Simulated playback is past the end. Check that the timer seeks back again.
   await viewer.evaluate(() => delete document.body.dataset.seek);
   await viewer.locator('body[data-seek="15"]').waitFor();
   await bar.click({ position: { x: 2, y: 3 } });
-  await viewer.getByRole("button", { name: "↻ loop", exact: true }).waitFor();
+  await practice.getByRole("button", { name: "Loop move", exact: true }).waitFor();
   await viewer.close();
 
   log("loop tool: paste a link with t=, set end, loop, share");
@@ -452,10 +440,25 @@ async function main() {
   await page.getByRole("button", { name: "Cancel" }).click();
 
   log("hover previews the clip and clicking opens the move article with examples");
+  // Exercise the actual hover delay and player mount without depending on
+  // third-party iframe availability or autoplay permissions in CI.
+  await page.route("https://www.youtube.com/iframe_api", (route) =>
+    route.fulfill({ contentType: "application/javascript", body: `
+      window.YT = { Player: class {
+        constructor(el) {
+          this.frame = document.createElement("iframe");
+          el.replaceWith(this.frame);
+        }
+        destroy() { this.frame.remove(); }
+      }};
+      window.onYouTubeIframeAPIReady();
+    ` })
+  );
   await page.goto(`${BASE}/moves?q=Sugar+Push`);
   const thumbnail = page.getByRole("link", { name: "View Sugar Push and examples", exact: true });
   await thumbnail.hover();
   await page.locator('[aria-label="Move preview"] iframe').waitFor();
+  await page.unroute("https://www.youtube.com/iframe_api");
   await thumbnail.click();
   await page.waitForURL(`${BASE}/moves/sugar-push`);
   await page.locator("#examples").getByText("0:15 — 0:20", { exact: false }).first().waitFor();
@@ -482,7 +485,7 @@ async function main() {
 
   log("home shows the mapped dance's card");
   await page.goto(BASE);
-  await expectText(page, "Most mapped dances");
+  await expectText(page, "Featured dances");
   await expectText(page, `Lead ${run} & Follow ${run}`);
 
   log("dances list shows the mapped dance");

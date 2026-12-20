@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   addAnnotation,
@@ -9,6 +9,7 @@ import {
   type AnnotationFormState,
 } from "@/lib/actions/dances";
 import { resolveMoveName, type MoveOption } from "@/lib/move-match";
+import { youtubeWatchUrl } from "@/lib/youtube";
 import { formatTimestamp } from "@/lib/time";
 import { CoverageBar, segmentEnd } from "./CoverageBar";
 import { JoinCallout } from "./JoinPrompt";
@@ -82,19 +83,94 @@ export function DanceAnnotator({
 
   // arriving from a move page's clip thumbnail: cue that clip
   // into the form and player once, as soon as the player is ready
-  const initialClipLoaded = useRef(false);
+  const initialClipLoaded = useRef<number | null>(null);
   useEffect(() => {
-    if (!playerReady || initialClipLoaded.current || initialClipId == null) return;
+    if (!playerReady || initialClipLoaded.current === initialClipId || initialClipId == null) return;
     const target = annotations.find((a) => a.id === initialClipId);
     if (!target) return;
-    initialClipLoaded.current = true;
+    initialClipLoaded.current = initialClipId;
     // start looping the linked clip right away
     loadClip(target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerReady, initialClipId, annotations]);
 
+  const [selectedId, setSelectedId] = useState(initialClipId);
+  const [speed, setSpeed] = useState(1);
+  const timeline = useRef<HTMLOListElement>(null);
   // every annotation whose segment contains the playhead lights up
   const activeIds = useActiveClips(playerRef, playerReady, annotations);
+  const selected = annotations.findIndex(a => a.id === selectedId);
+  const active = annotations.findLastIndex(a => activeIds.has(a.id));
+  const index = selected >= 0 && (yt.loopRate || activeIds.has(selectedId!)) ? selected
+    : active >= 0 ? active : Math.max(0,selected);
+  const current = annotations[index];
+
+  // Scroll the list alone so playback never pulls the page away from the user.
+  useEffect(() => {
+    const list = timeline.current;
+    if (!list || active < 0) return;
+    const row = list.children[index] as HTMLElement;
+    list.scrollTop = row.offsetTop - (list.clientHeight-row.offsetHeight)/2;
+  }, [index,active]);
+
+  useEffect(() => {
+    if (playerReady && !yt.loopRate) playerRef.current?.setPlaybackRate(speed);
+  }, [speed,playerReady,playerRef,yt.loopRate]);
+
+  function changeSpeed(rate: number) {
+    setSpeed(rate);
+    if (yt.loopRate) yt.setLoopRate(rate);
+  }
+
+  // Use the same bounds for timeline clicks, keyboard navigation and the
+  // practice toolbar. Keep the inferred end out of the annotation form.
+  function selectSegment(a: AnnotationItem, rate: number | null) {
+    setSelectedId(a.id);
+    const next = annotations.find((clip) => clip.startSec > a.startSec);
+    const duration = playerReady ? playerRef.current?.getDuration() : undefined;
+    const fallbackEnd = Math.min(segmentEnd(a, next), duration || Infinity);
+    yt.loadSegment(a.startSec, a.endSec, rate, fallbackEnd);
+  }
+
+  function navigateMove(delta: number) {
+    const target = annotations[index+delta];
+    if (!target || !playerReady) return;
+    if (currentUserId) {
+      setSelectedId(target.id);
+      // Practice navigation must not replace a contributor's draft.
+      yt.setLoopRate(null);
+      yt.jumpTo(target.startSec);
+    } else {
+      selectSegment(target, yt.loopRate);
+    }
+  }
+
+  function togglePractice() {
+    if (yt.loopRate) { yt.setLoopRate(null); return; }
+    if (currentUserId) {
+      if (yt.canLoop) yt.setLoopRate(speed);
+    } else if (current) {
+      selectSegment(current, speed);
+    }
+  }
+  const shortcut = useEffectEvent((e: KeyboardEvent) => {
+    if (!current || !playerReady || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
+      (e.target instanceof HTMLElement && e.target.closest("input,textarea,select,[contenteditable]"))) return;
+    switch(e.key) {
+      case "ArrowLeft": navigateMove(-1); break;
+      case "ArrowRight": navigateMove(1); break;
+      case "l": togglePractice(); break;
+      case "[": changeSpeed(Math.max(0.25,speed/2)); break;
+      case "]": changeSpeed(Math.min(1,speed*2)); break;
+      default: return;
+    }
+    e.preventDefault();
+  });
+  useEffect(()=>{
+    const handle = (e: KeyboardEvent) => shortcut(e);
+    window.addEventListener("keydown",handle);
+    return ()=>window.removeEventListener("keydown",handle);
+  },[]);
   const moveLabels = useMemo(
     () => Object.fromEntries(annotations.map((a) => [a.id, a.move.name])),
     [annotations]
@@ -150,12 +226,10 @@ export function DanceAnnotator({
   }
 
   // Clicking the bar, choosing a timestamp and following a clip link all
-  // start the same normal-speed loop. Never write a guessed end into the form.
+  // start the same normal-speed loop.
   function loadClip(a: AnnotationItem) {
-    const next = annotations.find((clip) => clip.startSec > a.startSec);
-    const duration = playerReady ? playerRef.current?.getDuration() : undefined;
-    const fallbackEnd = Math.min(segmentEnd(a, next), duration || Infinity);
-    yt.loadSegment(a.startSec, a.endSec, 1, fallbackEnd);
+    setSpeed(1);
+    selectSegment(a, 1);
     const player = playerWrapRef.current?.getBoundingClientRect();
     const controls = controlsRef.current?.getBoundingClientRect();
     // the controls are out of sight when the reader has scrolled down the
@@ -173,7 +247,7 @@ export function DanceAnnotator({
     } else {
       // a watcher keeps their place in the timeline; opening a panel above
       // them would only shove the list down
-      if (!controlsHidden) setPanelOpen(true);
+      // Fine adjustment is opt-in for viewers.
       // where the player isn't pinned, bring it back into view so the clip
       // doesn't play off-screen
       if (player && player.top < 0) playerWrapRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -201,7 +275,7 @@ export function DanceAnnotator({
   );
 
   return (
-    <div className="grid lg:grid-cols-[1fr_360px] lg:grid-rows-[auto_1fr] lg:gap-x-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr] lg:gap-x-6">
       {/* on phones the player stays pinned to the top while the timeline
           scrolls under it; it is a direct child of the grid so it stays
           pinned for the whole timeline, not just the controls */}
@@ -230,6 +304,23 @@ export function DanceAnnotator({
           }}
         />
 
+        {current && (
+          <section aria-label="Practice controls" className="mt-3 font-display text-sm">
+            <div className="flex gap-2 items-center flex-wrap mb-2">
+              <span className="text-ink-soft">{active >= 0 ? "Now playing" : "Selected"}</span>
+              <Link className="font-bold text-denim hover:underline" href={"/moves/"+current.move.slug}>{current.move.name} ↗</Link>
+              <a className="text-xs underline text-denim" target="_blank" rel="noopener noreferrer" href={youtubeWatchUrl(youtubeId,current.startSec)}>Watch on YouTube ↗</a>
+              <span className="font-mono text-xs">{formatTimestamp(current.startSec)}{current.endSec!=null && "–"+formatTimestamp(current.endSec)}</span>
+            </div>
+            <div className="flex flex-wrap gap-1 items-center [&_button]:cursor-pointer [&_button]:rounded-md [&_button]:border [&_button]:border-line [&_button]:px-2 [&_button]:h-11 [&_button]:min-w-10 [&_button:disabled]:opacity-40 [&_button:hover]:border-denim">
+              <button disabled={!playerReady || index===0} onClick={()=>navigateMove(-1)} aria-label="Previous move" title="Previous move (←)">←</button>
+              <button disabled={!playerReady || index===annotations.length-1} onClick={()=>navigateMove(1)} aria-label="Next move" title="Next move (→)">→</button>
+              {!currentUserId && <button disabled={!playerReady} onClick={togglePractice} aria-pressed={yt.loopRate!=null} title="Toggle loop (L)" className="aria-pressed:bg-amber-soft">{yt.loopRate ? "Stop loop":"Loop move"}</button>}
+              {[0.25,0.5,1].map(r=><button key={r} className="aria-pressed:bg-ink aria-pressed:text-white" disabled={!playerReady} aria-pressed={(yt.loopRate ?? speed)===r} onClick={()=>changeSpeed(r)}>{r}×</button>)}
+            </div>
+            <p className="hidden sm:block mt-2 text-xs text-muted">← / → change move · L loop · [ / ] change speed</p>
+          </section>
+        )}
         <div className="mt-4 rounded-lg border border-line bg-panel">
           <button
             type="button"
@@ -242,7 +333,7 @@ export function DanceAnnotator({
                 ? editingId != null
                   ? "Edit this move"
                   : "Mark a move"
-                : "Loop a clip"}
+                : "Adjust clip"}
             </span>
             <span className="font-display text-xs font-semibold text-muted">
               {panelOpen ? "▾ hide" : "▸ show"}
@@ -391,22 +482,7 @@ export function DanceAnnotator({
             </div>
           )}
         </div>
-        {/* outside the panel so it shows even while the panel is folded away */}
-        {currentUserId ? null : (
-          <div className="mt-4">
-            {needsVerification ? (
-              <VerifyToMarkNotice />
-            ) : (
-              <JoinCallout title="Help map this dance" action="Join to mark moves" returnQuery="?mark=1">
-                {annotations.length === 0
-                  ? "No moves are marked yet. "
-                  : `${annotations.length} move${annotations.length === 1 ? " is" : "s are"} marked so far. `}
-                Play the video, and each time a pattern starts, tap{" "}
-                <span className="font-mono">now</span> and name it.
-              </JoinCallout>
-            )}
-          </div>
-        )}
+
       </div>
 
       {/* annotation timeline */}
@@ -420,18 +496,18 @@ export function DanceAnnotator({
             Nothing marked yet — be the first to map this dance.
           </p>
         ) : (
-          <ol className="relative ml-2 space-y-0 border-l-2 border-line">
+          <ol className="relative ml-2 space-y-0 border-l-2 border-line max-h-[52dvh] lg:max-h-[70dvh] overflow-y-auto px-2">
             {annotations.map((a) => (
               <li
                 key={a.id}
                 className={`relative pb-4 pl-5 transition-colors ${
-                  activeIds.has(a.id) ? "rounded-r-md bg-amber/10" : ""
+                  current?.id === a.id ? "rounded-r-md bg-amber-soft" : selectedId === a.id ? "rounded-r-md bg-denim/10" : ""
                 }`}
               >
                 <span
                   className={`absolute -left-[5px] top-2 h-2 w-2 rounded-full ${
                     editingId === a.id ? "bg-denim" : "bg-amber"
-                  } ${activeIds.has(a.id) ? "ring-4 ring-amber/30" : ""}`}
+                  } ${current?.id === a.id ? "ring-4 ring-amber/30" : ""}`}
                   aria-hidden
                 />
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -465,6 +541,22 @@ export function DanceAnnotator({
               </li>
             ))}
           </ol>
+        )}
+        {/* outside the panel so it shows even while the panel is folded away */}
+        {currentUserId ? null : (
+          <div className="mt-4">
+            {needsVerification ? (
+              <VerifyToMarkNotice />
+            ) : (
+              <JoinCallout title="Help map this dance" action="Join to mark moves" returnQuery="?mark=1">
+                {annotations.length === 0
+                  ? "No moves are marked yet. "
+                  : `${annotations.length} move${annotations.length === 1 ? " is" : "s are"} marked so far. `}
+                Play the video, and each time a pattern starts, tap{" "}
+                <span className="font-mono">now</span> and name it.
+              </JoinCallout>
+            )}
+          </div>
         )}
       </aside>
     </div>

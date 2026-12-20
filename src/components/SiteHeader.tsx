@@ -2,17 +2,9 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/admin";
 import { logout } from "@/lib/actions/auth";
-import { MobileNav } from "./MobileNav";
+import { SiteNav } from "./SiteNav";
 import { SearchBar } from "./SearchBar";
-import { TaglineBanner } from "./TaglineBanner";
 import { VerifyEmailBanner } from "./VerifyEmailBanner";
-
-const NAV = [
-  { href: "/dances", label: "Dances" },
-  { href: "/moves", label: "Moves" },
-  { href: "/curricula", label: "Curricula" },
-  { href: "/loop", label: "Loop" },
-];
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
@@ -20,52 +12,38 @@ export async function SiteHeader() {
   return (
     <header className="bg-ink text-paper">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="flex items-center gap-4 sm:gap-6 py-3 flex-wrap">
+        <div className="flex items-center gap-1 sm:gap-4 lg:gap-6 py-3 flex-wrap">
           <Link href="/" className="group shrink-0">
-            <span className="font-display text-2xl font-bold tracking-tight">
-              Westie<span className="text-amber">&nbsp;Wiki</span>
+            <span className="font-display text-2xl lg:text-3xl font-bold tracking-tight">
+              Westie<span className="text-spotlight">&nbsp;Wiki</span>
             </span>
-            <div className="slot-line !bg-ink-soft mt-0.5 transition-all" aria-hidden />
+            <div className="slot-line brand-track mt-0.5 transition-all" aria-hidden />
           </Link>
 
-          <nav className="hidden sm:flex items-center gap-4 text-sm font-display sm:order-2">
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="text-paper/80 hover:text-paper hover:underline underline-offset-4"
-              >
-                {item.label}
-              </Link>
-            ))}
-            <Link
-              href="/search"
-              className="text-paper/80 hover:text-paper hover:underline underline-offset-4 md:hidden"
-            >
-              Search
-            </Link>
-          </nav>
-          <MobileNav showAdmin={isAdmin(user)} />
+          <SiteNav showAdmin={isAdmin(user)} signedIn={!!user} />
 
-          <div className="flex items-center gap-3 ml-auto order-2 sm:order-3">
+          <div className="flex items-center gap-1 md:gap-3 ml-auto order-2 lg:order-3">
             <SearchBar />
             {user ? (
               <div className="flex items-center gap-3 text-sm font-display">
                 {isAdmin(user) ? (
                   <Link
                     href="/admin/moderation"
-                    className="hidden sm:inline text-amber/90 hover:text-amber hover:underline underline-offset-4"
+                    className="hidden lg:inline text-spotlight/90 hover:text-spotlight hover:underline underline-offset-4"
                   >
                     Admin
                   </Link>
                 ) : null}
-                <Link href="/profile" className="text-paper/90 hover:text-paper hover:underline underline-offset-4">
+                <Link
+                  href="/profile"
+                  className="max-w-24 truncate hidden sm:inline text-paper/90 hover:text-paper hover:underline underline-offset-4"
+                >
                   {user.username}
                 </Link>
                 <form action={logout}>
                   <button
                     type="submit"
-                    className="text-paper/60 hover:text-paper cursor-pointer"
+                    className="text-paper/80 hover:text-paper cursor-pointer"
                     title="Log out"
                   >
                     Log out
@@ -74,12 +52,15 @@ export async function SiteHeader() {
               </div>
             ) : (
               <div className="flex items-center gap-2 text-sm font-display">
-                <Link href="/login" className="text-paper/90 hover:text-paper hover:underline underline-offset-4">
+                <Link
+                  href="/login"
+                  className="hidden lg:inline text-paper/90 hover:text-paper hover:underline underline-offset-4"
+                >
                   Log in
                 </Link>
                 <Link
                   href="/signup"
-                  className="bg-amber text-white rounded-md px-3 py-1.5 hover:bg-amber/85 font-medium"
+                  className="bg-spotlight text-ink rounded-lg px-4 py-2 hover:bg-spotlight/90 font-bold"
                 >
                   Join
                 </Link>
@@ -89,7 +70,6 @@ export async function SiteHeader() {
         </div>
       </div>
       {user && user.emailVerifiedAt == null ? <VerifyEmailBanner /> : null}
-      <TaglineBanner />
     </header>
   );
 }

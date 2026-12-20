@@ -65,8 +65,8 @@ export function CatalogSearch({
         defaultValue={query}
         maxLength={100}
         aria-label={site ? "Search moves, dancers, songs, or events" : "Move name or alias"}
-        placeholder={site ? "Search moves, dancers, songs, or events…" : "Search moves by name or alias…"}
-        className="min-w-0 flex-1 py-3 pr-3 outline-none text-base sm:text-lg"
+        placeholder={site ? "Search moves, dancers, songs…" : "Search moves by name or alias…"}
+        className="min-w-0 flex-1 py-3 pr-3 outline-none placeholder:text-muted text-base sm:text-lg"
       />
       <kbd className="hidden sm:block bg-paper px-2 rounded mr-4 text-sm">/</kbd>
     </form>

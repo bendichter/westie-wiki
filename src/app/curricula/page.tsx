@@ -7,7 +7,7 @@ import { ButtonLink, EmptyState, PageTitle } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { timeAgo } from "@/lib/format";
 
-export const metadata: Metadata = { title: "Curricula" };
+export const metadata: Metadata = { title: "Learn" };
 
 export default async function CurriculaPage() {
   const user = await getCurrentUser();
@@ -47,11 +47,14 @@ export default async function CurriculaPage() {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <PageTitle sub="Ordered learning paths through the moves, with notes and key videos for each step. Wiki-editable, like everything here.">
-          Curricula
+          Learn
         </PageTitle>
         {user ? <ButtonLink href="/curricula/new">+ New curriculum</ButtonLink> : null}
       </div>
 
+      <Link href="/moves?difficulty=beginner" className="inline-block mb-6 font-display font-semibold text-denim hover:underline">
+        Browse beginner moves →
+      </Link>
       {rows.length === 0 ? (
         <EmptyState title="No curricula yet">
           A curriculum is an ordered list of moves with learner notes — the wiki&apos;s answer to
